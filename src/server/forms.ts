@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start"
 import { contact } from "@/content/homepage"
-import { newsletter, readers } from "@/content/design/newsletter"
+import { readers } from "@/content/design/newsletter"
 import { detailOptions, likert, scoreQuiz, statementCount } from "@/content/quiz"
 import type { Answer, QuizDetails } from "@/content/quiz"
+import { queryNewsletterEditionById } from "./cms/queries"
 import { contactEmail } from "./contact-email"
 import { addToMailchimp } from "./mailchimp"
 import type { MailchimpEnv } from "./mailchimp"
@@ -183,23 +184,23 @@ export type NewsletterInput = {
 const readerNamed = (id: string) => readers.find((r) => r.id === id) ?? null
 
 export const subscribeNewsletter = createServerFn({ method: "POST" })
-  .validator((input: NewsletterInput) => {
-    const editionId = text(input.edition, 20)
-    return {
-      email: text(input.email, 200).toLowerCase(),
-      name: text(input.name, 120) || null,
-      organization: text(input.organization, 200) || null,
-      audience: readerNamed(text(input.audience, 20)),
-      edition: newsletter.editions.find((e) => e.id === editionId) ?? null,
-      website: text(input.website, 200),
-    }
-  })
+  .validator((input: NewsletterInput) => ({
+    email: text(input.email, 200).toLowerCase(),
+    name: text(input.name, 120) || null,
+    organization: text(input.organization, 200) || null,
+    audience: readerNamed(text(input.audience, 20)),
+    editionId: text(input.edition, 40),
+    website: text(input.website, 200),
+  }))
   .handler(async ({ data }): Promise<FormResult> => {
     if (data.website) return { ok: true }
     if (!EMAIL.test(data.email))
       return { ok: false, error: "Please enter a valid email address." }
 
     const { env } = await import("cloudflare:workers")
+    const edition = data.editionId
+      ? await queryNewsletterEditionById(env.DB, data.editionId)
+      : null
     // Signing up twice is not an error; a second sign-up fills in whatever
     // the first one left out.
     await env.DB.prepare(
@@ -210,7 +211,7 @@ export const subscribeNewsletter = createServerFn({ method: "POST" })
          audience = COALESCE(excluded.audience, audience),
          edition = COALESCE(excluded.edition, edition)`
     )
-      .bind(data.email, data.name, data.organization, data.audience?.id ?? null, data.edition?.id ?? null)
+      .bind(data.email, data.name, data.organization, data.audience?.id ?? null, edition?.id ?? null)
       .run()
 
     // Sign-ups live only in D1 for now (Nov 11: "forget mailchimp
@@ -218,12 +219,12 @@ export const subscribeNewsletter = createServerFn({ method: "POST" })
     // effort: the address is already stored, so the email cannot fail the
     // sign-up. Most of each edition is shared, so a reader who didn't pick
     // an audience gets the nonprofit version.
-    if (data.edition) {
+    if (edition) {
       const { getRequestHeader } = await import("@tanstack/react-start/server")
       await sendMail(env, "newsletter edition", {
         to: [data.email],
         reply_to: teamAddresses(env)[0],
-        ...editionEmail(data.edition, data.audience?.version ?? "nonprofit", siteOrigin(getRequestHeader)),
+        ...editionEmail(edition, data.audience?.version ?? "nonprofit", siteOrigin(getRequestHeader)),
       })
     }
 

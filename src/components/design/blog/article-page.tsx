@@ -35,12 +35,12 @@ export function ArticlePage({ article }: { article: Article }) {
           </div>
           <figure className="dc-blog-hero">
             <img src={hero.src} alt={hero.alt} style={{ objectPosition: hero.objectPosition }} />
-            <figcaption>{hero.caption}</figcaption>
+            {hero.caption && <figcaption>{hero.caption}</figcaption>}
           </figure>
         </div>
       </div>
       <ArticleBody article={article} />
-      <RelatedPosts posts={article.related} />
+      {article.related.length > 0 && <RelatedPosts posts={article.related} />}
       <NewsletterBand />
     </div>
   )

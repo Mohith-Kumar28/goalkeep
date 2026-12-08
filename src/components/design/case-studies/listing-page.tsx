@@ -3,18 +3,18 @@ import { ContactBand, DesignPage } from '@/components/design'
 import { useContactForm } from '../contact-form'
 import { contact } from '@/content/homepage'
 import { audienceFilters, caseStudies, quizHref, sectorFilters } from '@/content/design/case-studies'
-import type { Audience, Filter, Sector } from '@/content/design/case-studies'
+import type { Audience, CaseStudy, Filter, Sector } from '@/content/design/case-studies'
 import '@/styles/design-case-studies.css'
 import { Reveal } from '@/components/primitives/reveal'
 import { ArrowIcon } from '../icons'
 import { SiteLink } from '../site-link'
 import { StudyCard } from './study-card'
 
-export function CaseStudiesListingPage() {
+export function CaseStudiesListingPage({ studies = caseStudies }: { studies?: Array<CaseStudy> } = {}) {
   return (
     <DesignPage service={contact.generalEnquiry}>
       <ListingHero />
-      <Listing />
+      <Listing studies={studies} />
       <ContactBand
         heading={
           <>
@@ -113,10 +113,10 @@ function ListingHero() {
   )
 }
 
-function Listing() {
+function Listing({ studies }: { studies: Array<CaseStudy> }) {
   const [audience, setAudience] = useState<'all' | Audience>('all')
   const [sector, setSector] = useState<'all' | Sector>('all')
-  const shown = caseStudies.filter(
+  const shown = studies.filter(
     (study) => (audience === 'all' || study.audience === audience) && (sector === 'all' || study.sectorTags.includes(sector)),
   )
   const count = shown.length

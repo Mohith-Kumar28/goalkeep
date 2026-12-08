@@ -1,11 +1,12 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { ArticlePage } from '@/components/design/blog/article-page'
-import { articles } from '@/content/design/blog'
+import { getBlogPostContent } from '@/server/cms/public-api'
 
 export const Route = createFileRoute('/resources/blog/$slug')({
-  loader: ({ params }) => {
-    if (!Object.hasOwn(articles, params.slug)) throw notFound()
-    return articles[params.slug]
+  loader: async ({ params }) => {
+    const article = await getBlogPostContent({ data: { slug: params.slug } })
+    if (!article) throw notFound()
+    return article
   },
   head: ({ loaderData }) => ({
     meta: loaderData

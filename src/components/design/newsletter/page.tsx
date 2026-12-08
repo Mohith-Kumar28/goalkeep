@@ -183,8 +183,12 @@ function ClosingBand(props: FormProps) {
   )
 }
 
-export function NewsletterPage() {
-  const { hero, editions } = newsletter
+export function NewsletterPage({
+  editions = newsletter.editions,
+}: {
+  editions?: Array<Edition>
+} = {}) {
+  const { hero } = newsletter
   const { state, subscribe, reset } = useSubscribe()
   const [edition, setEdition] = useState<Edition | null>(null)
   const startOver = () => {

@@ -1,12 +1,15 @@
 import { LogoTicker } from "@/components/primitives/logo-ticker"
+import type { LogoGroup } from "@/components/primitives/logo-ticker"
 import { Rich } from "@/components/design/kickstarter/rich"
 import { partnerGroups } from "@/content/partners"
 import type { about } from "@/content/design/about"
 
 export function PartnersBand({
   partners,
+  groups = partnerGroups,
 }: {
   partners: typeof about.partners
+  groups?: Array<LogoGroup>
 }) {
   return (
     <section
@@ -20,7 +23,7 @@ export function PartnersBand({
         </h2>
       </div>
       <div style={{ marginTop: 36 }}>
-        <LogoTicker groups={partnerGroups} />
+        <LogoTicker groups={groups} />
       </div>
     </section>
   )

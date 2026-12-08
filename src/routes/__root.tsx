@@ -8,7 +8,9 @@ import { SiteLink } from "@/components/design/site-link"
 import { AnnouncementBanner } from "@/components/layout/announcement-banner"
 import { SiteFooter } from "@/components/layout/site-footer"
 import { SiteHeader } from "@/components/layout/site-header"
-import { site } from "@/content/site"
+import { blogLive as defaultBlogLive, site } from "@/content/site"
+import { getSiteConfig } from "@/server/cms/public-api"
+import type { CmsSiteConfig } from "@/server/cms/types"
 import appCss from "../styles.css?url"
 
 /**
@@ -48,7 +50,17 @@ const getOrigin = createIsomorphicFn()
 const OG_VERSION = 2
 
 export const Route = createRootRoute({
-  loader: () => ({ origin: getOrigin() }),
+  loader: async () => {
+    try {
+      const siteConfig = await getSiteConfig()
+      return { origin: getOrigin(), siteConfig }
+    } catch {
+      return {
+        origin: getOrigin(),
+        siteConfig: { bannerItems: [], blogLive: defaultBlogLive } satisfies CmsSiteConfig,
+      }
+    }
+  },
   head: ({ loaderData }) => {
     const origin = loaderData?.origin ?? site.url
     return {
@@ -118,6 +130,9 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const inAdmin = useRouterState({ select: (state) => state.location.pathname.startsWith("/admin") })
+  const loaderData: { origin: string; siteConfig?: CmsSiteConfig } | undefined = Route.useLoaderData()
+  const bannerItems = loaderData?.siteConfig?.bannerItems ?? []
+  const blogLive = loaderData?.siteConfig?.blogLive ?? defaultBlogLive
   return (
     <html lang="en">
       <head>
@@ -130,10 +145,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         >
           Skip to content
         </a>
-        {!inAdmin && <AnnouncementBanner />}
-        {!inAdmin && <SiteHeader />}
+        {!inAdmin && <AnnouncementBanner items={bannerItems} />}
+        {!inAdmin && <SiteHeader blogLive={blogLive} />}
         <main id="main">{children}</main>
-        {!inAdmin && <SiteFooter />}
+        {!inAdmin && <SiteFooter blogLive={blogLive} />}
         {import.meta.env.DEV && (
           <TanStackDevtools
             config={{ position: "bottom-right" }}

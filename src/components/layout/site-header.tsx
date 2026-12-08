@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { ChevronIcon, CloseIcon, MenuIcon } from '@/components/design/icons'
 import { SiteLink } from '@/components/design/site-link'
-import { contactHref, nav, navChildFor } from '@/content/site'
+import { blogLive as defaultBlogLive, contactHref, navChildFor, navFor } from '@/content/site'
 import type { NavItem } from '@/content/site'
 
 /**
@@ -11,9 +11,10 @@ import type { NavItem } from '@/content/site'
  * theme: the menu entry for the current page (site.ts) names it, and
  * design.css turns that into the background. A page with no entry is navy.
  */
-export function SiteHeader() {
+export function SiteHeader({ blogLive = defaultBlogLive }: { blogLive?: boolean }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const current = navChildFor(pathname)
+  const items = navFor(blogLive)
+  const current = navChildFor(pathname, blogLive)
   const [menuOpen, setMenuOpen] = useState(false)
   const header = useRef<HTMLElement>(null)
   const [menuTop, setMenuTop] = useState(0)
@@ -47,7 +48,7 @@ export function SiteHeader() {
         </SiteLink>
 
         <nav aria-label="Main" className="dc-navlinks">
-          {nav.map((item) =>
+          {items.map((item) =>
             item.children ? (
               <NavMenu key={item.label} item={item} activeTo={current?.to} pathname={pathname} />
             ) : (
@@ -84,7 +85,7 @@ export function SiteHeader() {
           style={menuTop ? { maxHeight: `calc(100dvh - ${menuTop}px)` } : undefined}
         >
           <nav aria-label="Main" className="dc-shell">
-            {nav.map((item) =>
+            {items.map((item) =>
               item.children ? (
                 <div key={item.label} className="dc-mobile-group">
                   <p>{item.label}</p>

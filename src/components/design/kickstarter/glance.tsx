@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { tones } from '@/components/design/tones'
 import { kickstarter } from '@/content/design/kickstarter'
 import type { GlanceItem } from '@/content/design/kickstarter'
+import type { CmsProgramDate } from '@/server/cms/types'
 
 const icons: Record<GlanceItem['id'], ReactNode> = {
   who: (
@@ -36,7 +37,7 @@ const icons: Record<GlanceItem['id'], ReactNode> = {
   ),
 }
 
-export function Glance() {
+export function Glance({ dates }: { dates?: CmsProgramDate } = {}) {
   return (
     <section style={{ background: '#FFFFFF', borderBottom: '1px solid #E5E7EE' }}>
       <div
@@ -48,6 +49,9 @@ export function Glance() {
       >
         {kickstarter.glance.map((item, i) => {
           const tone = tones[item.tone]
+          const isCohort = item.id === 'cohort'
+          const text = isCohort && dates?.glanceText ? dates.glanceText : item.text
+          const deadline = isCohort && dates?.deadlineDate ? dates.deadlineDate : ''
           return (
             <div
               key={item.id}
@@ -104,8 +108,22 @@ export function Glance() {
                     color: '#14131A',
                   }}
                 >
-                  {item.text}
+                  {text}
                 </span>
+                {deadline && (
+                  <span
+                    style={{
+                      display: 'block',
+                      fontSize: 14,
+                      fontWeight: 700,
+                      lineHeight: 1.4,
+                      marginTop: 4,
+                      color: tone.ink,
+                    }}
+                  >
+                    Application deadline: {deadline}
+                  </span>
+                )}
               </span>
             </div>
           )

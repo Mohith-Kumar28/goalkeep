@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { caseStudies, caseStudySection } from '@/content/homepage'
 import { caseStudies as studyPages, caseStudyHref, sectors } from '@/content/design/case-studies'
-import type { CaseStudy as Study, Photo } from '@/content/design/case-studies'
+import type { CaseStudy as Study } from '@/content/design/case-studies'
 import { tones } from '@/components/design/tones'
 import { cn } from '@/lib/utils'
 import { GkButton } from '@/components/primitives/gk-button'
@@ -48,13 +48,22 @@ import { Reveal } from '@/components/primitives/reveal'
  * 12 Nov: each card says where it goes - a "Read case study" link under the
  * prose. The whole card stays the link; the label is what tells people so.
  */
-export function CaseStudies() {
+export function CaseStudies({ studies }: { studies?: Array<Study> }) {
   /*
    * Two shapes: the lead runs full width and the remaining three sit three-up.
    * Four cards is exactly the count this splits cleanly into, which is why
    * there is no third row any more.
    */
-  const [lead, ...rest] = caseStudies.map(toCard)
+  const cards: Array<Card> = studies
+    ? studies.map((study) => ({
+        study,
+        body: study.card.summary,
+        cover: study.card.cover,
+      }))
+    : caseStudies.map(toCard)
+
+  if (cards.length === 0) return null
+  const [lead, ...rest] = cards
 
   return (
     <section
@@ -100,14 +109,12 @@ export function CaseStudies() {
   )
 }
 
-type Card = { study: Study; body: string; image: Photo }
+type Card = { study: Study; body: string; cover: Study['card']['cover'] }
 
 function toCard({ slug, body }: (typeof caseStudies)[number]): Card {
   const study = studyPages.find((candidate) => candidate.slug === slug)
   if (!study) throw new Error(`No case study page for ${slug}`)
-  const { cover } = study.card
-  if (cover.kind !== 'photo') throw new Error(`The ${slug} case study has no card photo for the homepage`)
-  return { study, body: body ?? study.card.summary, image: cover }
+  return { study, body: body ?? study.card.summary, cover: study.card.cover }
 }
 
 /** The study's sector tags, then the organisation. */
@@ -160,16 +167,41 @@ function ReadMore({ className }: { className?: string }) {
   )
 }
 
-function CardImage({ image, className }: { image: Photo; className: string }) {
+function CardCover({
+  card,
+  className,
+  lead = false,
+}: {
+  card: Card
+  className: string
+  lead?: boolean
+}) {
+  if (card.cover.kind === 'photo') {
+    return (
+      <img
+        src={card.cover.src}
+        alt={card.cover.alt}
+        loading="lazy"
+        decoding="async"
+        className={className}
+        style={{ objectPosition: card.cover.position }}
+      />
+    )
+  }
   return (
-    <img
-      src={image.src}
-      alt={image.alt}
-      loading="lazy"
-      decoding="async"
-      className={className}
-      style={{ objectPosition: image.position }}
-    />
+    <div
+      className={cn(
+        'flex flex-col justify-end bg-[#2F4A92] p-6 text-[#FFFFFF] md:p-8',
+        className,
+      )}
+    >
+      <span className={cn('leading-none font-extrabold tracking-tight', lead ? 'text-5xl md:text-6xl' : 'text-4xl')}>
+        {card.study.card.stat.value}
+      </span>
+      <span className="mt-2 max-w-[26ch] text-[length:var(--fs-sm)] leading-snug text-[#FFFFFF]/90">
+        {card.study.card.stat.label}
+      </span>
+    </div>
   )
 }
 
@@ -183,7 +215,7 @@ function LeadCard({ card }: { card: Card }) {
             arrived - in the middle of a scroll to the contact form, which then
             stopped short (23 Oct). */}
         <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[16rem]">
-          <CardImage image={card.image} className="absolute inset-0 h-full w-full object-cover" />
+          <CardCover card={card} lead className="absolute inset-0 h-full w-full object-cover" />
         </div>
         <div className="flex flex-col gap-3 p-5 md:justify-center md:gap-4 md:p-12">
           <Byline study={card.study} size="lg" />
@@ -201,7 +233,7 @@ function StudyCard({ card }: { card: Card }) {
   return (
     <StudyLink study={card.study}>
       <article className="flex h-full flex-col overflow-hidden rounded-[var(--r-lg)] border border-[var(--hairline)] bg-[var(--gk-white)] text-[var(--gk-ink)]">
-        <CardImage image={card.image} className="aspect-[16/10] w-full object-cover" />
+        <CardCover card={card} className="aspect-[16/10] w-full object-cover" />
 
         <div className="flex flex-1 flex-col gap-3 p-5 md:p-7">
           <Byline study={card.study} />

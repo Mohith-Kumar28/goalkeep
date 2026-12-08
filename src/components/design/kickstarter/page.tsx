@@ -9,6 +9,7 @@ import {
   ctaClass,
 } from '@/components/design'
 import { kickstarter } from '@/content/design/kickstarter'
+import type { CmsProgramDate } from '@/server/cms/types'
 import '@/styles/design-kickstarter.css'
 import '@/styles/design-programs.css'
 import { ApplyLink } from './apply-link'
@@ -19,8 +20,19 @@ import { Rich } from './rich'
 import { StagesBand } from './stages-band'
 import { WhyBand } from './why-band'
 
-export function KickstarterPage() {
+export function KickstarterPage({ dates }: { dates?: CmsProgramDate } = {}) {
   const { hero } = kickstarter
+  const badgeText = dates?.heroBadge || hero.badge
+  const primaryLabel = dates?.primaryCtaLabel || hero.primary
+  const applyUrl = dates?.applyUrl || kickstarter.applyUrl
+  const contactCtas = kickstarter.contact.ctas.map((cta, index) =>
+    index === 0
+      ? applyUrl.startsWith('#')
+        ? { label: cta.label }
+        : { ...cta, href: applyUrl }
+      : cta,
+  )
+
   return (
     <DesignPage service={kickstarter.service}>
       <DesignHero
@@ -42,13 +54,13 @@ export function KickstarterPage() {
               <rect x="3" y="4" width="18" height="18" rx="2" />
               <path d="M16 2v4M8 2v4M3 10h18" />
             </svg>
-            {hero.badge}
+            {badgeText}
           </>
         }
         actions={
           <>
-            <ApplyLink className={ctaClass('accent')} label={hero.primary}>
-              {hero.primary}
+            <ApplyLink className={ctaClass('accent')} label={primaryLabel} dates={dates}>
+              {primaryLabel}
               <ArrowIcon />
             </ApplyLink>
             <Cta variant="secondary" intent={hero.secondary}>
@@ -59,16 +71,16 @@ export function KickstarterPage() {
         photos={hero.photos}
         actionsMarginTop={20}
       />
-      <Glance />
+      <Glance dates={dates} />
       <WhyBand />
-      <FitBand />
-      <StagesBand />
+      <FitBand dates={dates} />
+      <StagesBand dates={dates} />
       <ChangeBand />
       <CaseStudyCards heading={<Rich html={kickstarter.caseStudies.heading} />} cards={kickstarter.caseStudies.cards} />
       <ContactBand
         heading={<Rich html={kickstarter.contact.heading} />}
         body={kickstarter.contact.body}
-        ctas={kickstarter.contact.ctas}
+        ctas={contactCtas}
         headingMaxWidth="22ch"
       />
       <ExploreMore cards={kickstarter.explore} />

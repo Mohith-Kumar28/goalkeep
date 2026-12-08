@@ -1,5 +1,6 @@
-import { ContactBand, Cta, DesignHero, DesignPage, ExploreMore } from '@/components/design'
+import { ArrowIcon, ContactBand, Cta, DesignHero, DesignPage, ExploreMore, ctaClass } from '@/components/design'
 import { literacyContent } from '@/content/design/literacy'
+import type { CmsProgramDate } from '@/server/cms/types'
 import '@/styles/design-literacy.css'
 import '@/styles/design-programs.css'
 import { AiSection } from './ai-section'
@@ -15,7 +16,28 @@ import { WhySection } from './why-section'
 
 const { hero, contact, explore } = literacyContent
 
-export function LiteracyPage() {
+export function LiteracyPage({
+  dates,
+  kickstarterName,
+}: {
+  dates?: CmsProgramDate
+  kickstarterName?: string
+} = {}) {
+  const badgeText = dates?.heroBadge || hero.badge
+  const primaryLabel = dates?.primaryCtaLabel || hero.primary
+  const externalApplyUrl =
+    dates?.applyUrl && /^https?:\/\//i.test(dates.applyUrl) ? dates.applyUrl : null
+  const contactCtas = contact.ctas.map((label, index) =>
+    index === 0
+      ? externalApplyUrl
+        ? { label: primaryLabel, href: externalApplyUrl }
+        : { label: primaryLabel }
+      : { label },
+  )
+  const exploreCards = explore.map((card, index) =>
+    index === 0 && kickstarterName ? { ...card, title: kickstarterName } : card,
+  )
+
   return (
     <DesignPage service={literacyContent.service}>
       <DesignHero
@@ -24,14 +46,26 @@ export function LiteracyPage() {
         badge={
           <>
             <CalendarBadgeIcon />
-            {hero.badge}
+            {badgeText}
           </>
         }
         actions={
           <>
-            <Cta intent={hero.primary} arrow>
-              {hero.primary}
-            </Cta>
+            {externalApplyUrl ? (
+              <a
+                href={externalApplyUrl}
+                className={ctaClass('accent')}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {primaryLabel}
+                <ArrowIcon />
+              </a>
+            ) : (
+              <Cta intent={primaryLabel} arrow>
+                {primaryLabel}
+              </Cta>
+            )}
             <Cta variant="secondary" intent={hero.secondary}>
               {hero.secondary}
             </Cta>
@@ -42,10 +76,10 @@ export function LiteracyPage() {
         photos={hero.photos}
         carouselLabel={hero.carouselLabel}
       />
-      <GlanceStrip />
+      <GlanceStrip dates={dates} />
       <WhySection />
       <WhoSection />
-      <SkillsSection />
+      <SkillsSection dates={dates} />
       <AiSection />
       <ChangeSection />
       <EvidenceSection />
@@ -53,12 +87,12 @@ export function LiteracyPage() {
       <ContactBand
         heading={<Rich html={contact.heading} />}
         body={contact.body}
-        ctas={contact.ctas.map((label) => ({ label }))}
+        ctas={contactCtas}
         headingMaxWidth="22ch"
         paddingY={52}
       />
       <div className="dc-literacy-explore">
-        <ExploreMore cards={explore} />
+        <ExploreMore cards={exploreCards} />
       </div>
     </DesignPage>
   )

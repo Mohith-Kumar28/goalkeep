@@ -1,6 +1,7 @@
 import { ArrowIcon, tones } from '@/components/design'
 import { Reveal } from '@/components/primitives/reveal'
 import { kickstarter } from '@/content/design/kickstarter'
+import type { CmsProgramDate } from '@/server/cms/types'
 import { SnapTabs } from '../program-snap/snap-tabs'
 import { ApplyLink } from './apply-link'
 import { Rich } from './rich'
@@ -14,8 +15,9 @@ import { useAutoCycle } from '../program-snap/use-auto-cycle'
 const illustrations = [stage1, stage2, stage3, stage4]
 const STEP_MS = 8000
 
-export function StagesBand() {
+export function StagesBand({ dates }: { dates?: CmsProgramDate } = {}) {
   const { stages } = kickstarter
+  const ctaLabel = dates?.primaryCtaLabel || stages.cta
   const [step, pick] = useAutoCycle(stages.items.length, STEP_MS)
   const stage = stages.items[step]
   const ink = tones[stage.tone].ink
@@ -165,8 +167,8 @@ export function StagesBand() {
                     Next: {next.name} <ArrowIcon />
                   </button>
                 ) : (
-                  <ApplyLink className="dc-btn dc-btn-maroon" label={stages.cta}>
-                    {stages.cta} <ArrowIcon />
+                  <ApplyLink className="dc-btn dc-btn-maroon" label={ctaLabel} dates={dates}>
+                    {ctaLabel} <ArrowIcon />
                   </ApplyLink>
                 )}
               </p>
@@ -193,8 +195,8 @@ export function StagesBand() {
                 <StageCards index={k} tone={item.tone} />
                 {k === stages.items.length - 1 && (
                   <p style={{ margin: '16px 0 0' }}>
-                    <ApplyLink className="dc-btn dc-btn-maroon" label={stages.cta}>
-                      {stages.cta} <ArrowIcon />
+                    <ApplyLink className="dc-btn dc-btn-maroon" label={ctaLabel} dates={dates}>
+                      {ctaLabel} <ArrowIcon />
                     </ApplyLink>
                   </p>
                 )}

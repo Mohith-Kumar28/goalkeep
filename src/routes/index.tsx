@@ -13,8 +13,10 @@ import { Proof } from '@/components/sections/proof'
 import { WhatWeDo } from '@/components/sections/what-we-do'
 import { WhyWeExist } from '@/components/sections/why-we-exist'
 import { site } from '@/content/site'
+import { getHomeContent } from '@/server/cms/public-api'
 
 export const Route = createFileRoute('/')({
+  loader: () => getHomeContent(),
   head: () => pageHead({ title: 'Goalkeep | Data to scale social sector impact', description: site.description, path: '/' }),
   component: Home,
 })
@@ -49,16 +51,17 @@ export const Route = createFileRoute('/')({
  * for when the blog is ready.
  */
 function Home() {
+  const data = Route.useLoaderData()
   return (
     <div className="home">
       <Hero />
-      <Credibility />
+      <Credibility groups={data.partnerGroups} />
       <WhyWeExist />
       <WhatWeDo />
       <Audiences />
       <Approach />
       <Proof />
-      <CaseStudies />
+      <CaseStudies studies={data.featuredCaseStudies} />
       <Faqs />
       <Closing />
       <Contact />

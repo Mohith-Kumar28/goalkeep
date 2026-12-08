@@ -1077,6 +1077,59 @@ button.dc-btn {
 .dc-banner a:hover {
   color: #eac452;
 }
+.dc-banner-ticker {
+  overflow: hidden;
+  width: 100%;
+}
+.dc-banner-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  animation: dc-banner-scroll var(--banner-duration, 36s) linear infinite;
+}
+.dc-banner-ticker:hover .dc-banner-track,
+.dc-banner-ticker:focus-within .dc-banner-track {
+  animation-play-state: paused;
+}
+.dc-banner-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  padding: 0 24px;
+}
+.dc-banner-sep {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #eac452;
+  flex: none;
+}
+@keyframes dc-banner-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dc-banner-track {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 0;
+  }
+  .dc-banner-item[data-duplicate="true"] {
+    display: none;
+  }
+  .dc-banner-item {
+    white-space: normal;
+    padding: 0 12px;
+  }
+}
 @media (max-width: 760px) {
   .dc-banner .dc-shell {
     padding-left: 16px;

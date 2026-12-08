@@ -1,4 +1,5 @@
 import { LogoTicker } from '@/components/primitives/logo-ticker'
+import type { LogoGroup } from '@/components/primitives/logo-ticker'
 import { ticker } from '@/content/homepage'
 import { partnerGroups } from '@/content/partners'
 
@@ -13,7 +14,13 @@ import { partnerGroups } from '@/content/partners'
  *   · Full-colour marks, in two labelled rows (10 Nov): Nonprofits, and
  *     Funders & intermediaries.
  */
-export function Credibility({ ground = 'ground-cream' }: { ground?: string }) {
+export function Credibility({
+  ground = 'ground-cream',
+  groups = partnerGroups,
+}: {
+  ground?: string
+  groups?: Array<LogoGroup>
+}) {
   return (
     <section
       className={`${ground} band accent-blue relative !py-12 md:!py-14`}
@@ -27,7 +34,7 @@ export function Credibility({ ground = 'ground-cream' }: { ground?: string }) {
         </h2>
       </div>
 
-      <LogoTicker groups={partnerGroups} />
+      <LogoTicker groups={groups} />
     </section>
   )
 }

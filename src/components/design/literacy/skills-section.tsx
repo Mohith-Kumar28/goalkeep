@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
-import { ArrowIcon, Cta } from '@/components/design'
+import { ArrowIcon, Cta, ctaClass } from '@/components/design'
 import { Reveal } from '@/components/primitives/reveal'
 import { literacyContent } from '@/content/design/literacy'
+import type { CmsProgramDate } from '@/server/cms/types'
 import { SnapTabs } from '../program-snap/snap-tabs'
 import { Rich } from './rich'
 import { useAutoCycle } from '../program-snap/use-auto-cycle'
@@ -9,10 +10,28 @@ import { useAutoCycle } from '../program-snap/use-auto-cycle'
 const { skills } = literacyContent
 const STEP_MS = 8000
 
-export function SkillsSection() {
+export function SkillsSection({ dates }: { dates?: CmsProgramDate } = {}) {
   const [step, pick] = useAutoCycle(skills.items.length, STEP_MS)
   const skill = skills.items[step]
   const accent = skills.accents[step]
+  const ctaLabel = dates?.primaryCtaLabel || skills.cta
+  const externalApplyUrl =
+    dates?.applyUrl && /^https?:\/\//i.test(dates.applyUrl) ? dates.applyUrl : null
+  const finalCta = externalApplyUrl ? (
+    <a
+      href={externalApplyUrl}
+      className={ctaClass('primary')}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {ctaLabel}
+      <ArrowIcon />
+    </a>
+  ) : (
+    <Cta variant="primary" intent={ctaLabel} arrow>
+      {ctaLabel}
+    </Cta>
+  )
 
   return (
     <section
@@ -169,9 +188,7 @@ export function SkillsSection() {
                     {skill.next.label} <ArrowIcon />
                   </button>
                 ) : (
-                  <Cta variant="primary" intent={skills.cta} arrow>
-                    {skills.cta}
-                  </Cta>
+                  finalCta
                 )}
               </p>
             </div>
@@ -199,9 +216,7 @@ export function SkillsSection() {
                 <p style={{ margin: 0 }}>{item.body}</p>
                 {!item.next && (
                   <p style={{ margin: '16px 0 0' }}>
-                    <Cta variant="primary" intent={skills.cta} arrow>
-                      {skills.cta}
-                    </Cta>
+                    {finalCta}
                   </p>
                 )}
               </div>

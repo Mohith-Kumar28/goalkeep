@@ -43,7 +43,31 @@ export const blogLive = import.meta.env.VITE_BLOG_LIVE === 'true'
 
 const blogHref = '/resources/blog'
 
-export const nav: Array<NavItem> = [
+const resourceChildren: Array<NavChild> = [
+  {
+    label: 'Data Culture Quiz',
+    description: "Assess your organization's data health",
+    to: '/resources/data-quiz',
+    theme: 'navy',
+    tint: '#FBF3DF',
+  },
+  {
+    label: 'The Keep-Up',
+    description: 'Subscribe to our monthly newsletter',
+    to: '/resources/newsletter',
+    theme: 'navy',
+    tint: '#EAEFF9',
+  },
+  {
+    label: 'Blog',
+    description: 'Read the latest articles on all things data',
+    to: '/resources/blog',
+    theme: 'navy',
+    tint: '#E7F2F0',
+  },
+]
+
+const baseNavStart: Array<NavItem> = [
   { label: 'About us', to: '/about' },
   {
     label: 'What we do',
@@ -100,40 +124,26 @@ export const nav: Array<NavItem> = [
     ],
   },
   { label: 'Case studies', to: '/case-studies' },
-  {
-    label: 'Resources',
-    to: blogLive ? blogHref : '/resources/data-quiz',
-    children: ([
-      {
-        label: 'Data Culture Quiz',
-        description: "Assess your organization's data health",
-        to: '/resources/data-quiz',
-        theme: 'navy',
-        tint: '#FBF3DF',
-      },
-      {
-        label: 'The Keep-Up',
-        description: 'Subscribe to our monthly newsletter',
-        to: '/resources/newsletter',
-        theme: 'navy',
-        tint: '#EAEFF9',
-      },
-      {
-        label: 'Blog',
-        description: 'Read the latest articles on all things data',
-        to: '/resources/blog',
-        theme: 'navy',
-        tint: '#E7F2F0',
-      },
-    ] as Array<NavChild>).filter((child) => blogLive || child.to !== blogHref),
-  },
-  { label: 'Contact', to: '/#contact' },
 ]
 
+export function navFor(isBlogLive: boolean): Array<NavItem> {
+  return [
+    ...baseNavStart,
+    {
+      label: 'Resources',
+      to: isBlogLive ? blogHref : '/resources/data-quiz',
+      children: resourceChildren.filter((child) => isBlogLive || child.to !== blogHref),
+    },
+    { label: 'Contact', to: '/#contact' },
+  ]
+}
+
+export const nav: Array<NavItem> = navFor(blogLive)
+
 /** The menu entry for a page, if it has one. */
-export function navChildFor(pathname: string): NavChild | undefined {
+export function navChildFor(pathname: string, isBlogLive: boolean = blogLive): NavChild | undefined {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname
-  return nav.flatMap((item) => item.children ?? []).find((child) => child.to === path)
+  return navFor(isBlogLive).flatMap((item) => item.children ?? []).find((child) => child.to === path)
 }
 
 export function themeForPath(pathname: string): PageTheme {
@@ -155,31 +165,37 @@ export const banner = {
   link: { label: 'Apply now', to: '/programs/kickstarter' },
 }
 
-const footerFrom = (label: string) => (nav.find((item) => item.label === label)?.children ?? []).map((child) => ({ label: child.label, to: child.to }))
+const footerFrom = (items: Array<NavItem>, label: string) =>
+  (items.find((item) => item.label === label)?.children ?? []).map((child) => ({ label: child.label, to: child.to }))
 
-export const footerGroups = [
-  { heading: 'Services', links: footerFrom('What we do') },
-  {
-    heading: 'Programs',
-    links: [
-      { label: 'Kickstarter program', to: '/programs/kickstarter' },
-      { label: 'Data Literacy program', to: '/programs/data-literacy' },
-    ],
-  },
-  {
-    heading: 'Resources',
-    links: [
-      ...(blogLive ? [{ label: 'Field notes', to: blogHref }] : []),
-      { label: 'Newsletter', to: '/resources/newsletter' },
-      { label: 'Data culture quiz', to: '/resources/data-quiz' },
-    ],
-  },
-  {
-    heading: 'Goalkeep',
-    links: [
-      { label: 'About', to: '/about' },
-      { label: 'Meet our team', to: '/about#team' },
-      { label: 'Contact us', to: contactHref },
-    ],
-  },
-]
+export function footerGroupsFor(isBlogLive: boolean) {
+  const items = navFor(isBlogLive)
+  return [
+    { heading: 'Services', links: footerFrom(items, 'What we do') },
+    {
+      heading: 'Programs',
+      links: [
+        { label: 'Kickstarter program', to: '/programs/kickstarter' },
+        { label: 'Data Literacy program', to: '/programs/data-literacy' },
+      ],
+    },
+    {
+      heading: 'Resources',
+      links: [
+        ...(isBlogLive ? [{ label: 'Field notes', to: blogHref }] : []),
+        { label: 'Newsletter', to: '/resources/newsletter' },
+        { label: 'Data culture quiz', to: '/resources/data-quiz' },
+      ],
+    },
+    {
+      heading: 'Goalkeep',
+      links: [
+        { label: 'About', to: '/about' },
+        { label: 'Meet our team', to: '/about#team' },
+        { label: 'Contact us', to: contactHref },
+      ],
+    },
+  ]
+}
+
+export const footerGroups = footerGroupsFor(blogLive)

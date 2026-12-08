@@ -10,9 +10,15 @@ import { Reveal } from '@/components/primitives/reveal'
 import { StatFigure, StudyCard } from './study-card'
 import { StudyArticle } from './study-article'
 
-export function CaseStudyPage({ study }: { study: CaseStudy }) {
+export function CaseStudyPage({
+  study,
+  others,
+}: {
+  study: CaseStudy
+  others?: Array<CaseStudy>
+}) {
   const service = contact.serviceOptions.includes(study.service) ? study.service : contact.generalEnquiry
-  const others = caseStudies.filter((other) => other.slug !== study.slug)
+  const related = others ?? caseStudies.filter((other) => other.slug !== study.slug)
   return (
     <DesignPage service={service}>
       <StudyHeader study={study} />
@@ -30,33 +36,35 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         compact
         mark={false}
       />
-      <section className="dc-band" style={{ background: '#FFFFFF', paddingTop: 48, paddingBottom: 56 }}>
-        <div className="dc-shell">
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'flex-end',
-              gap: 16,
-            }}
-          >
-            <h2 className="dc-h3" style={{ fontSize: 24 }}>
-              More case studies
-            </h2>
-            <SiteLink href="/case-studies" className="dc-tlink">
-              See all case studies <ArrowIcon />
-            </SiteLink>
+      {related.length > 0 && (
+        <section className="dc-band" style={{ background: '#FFFFFF', paddingTop: 48, paddingBottom: 56 }}>
+          <div className="dc-shell">
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'flex-end',
+                gap: 16,
+              }}
+            >
+              <h2 className="dc-h3" style={{ fontSize: 24 }}>
+                More case studies
+              </h2>
+              <SiteLink href="/case-studies" className="dc-tlink">
+                See all case studies <ArrowIcon />
+              </SiteLink>
+            </div>
+            <div className="dc-cs-related dc-swipe">
+              {related.map((other, i) => (
+                <Reveal key={other.slug} delay={i * 0.07}>
+                  <StudyCard study={other} />
+                </Reveal>
+              ))}
+            </div>
           </div>
-          <div className="dc-cs-related dc-swipe">
-            {others.map((other, i) => (
-              <Reveal key={other.slug} delay={i * 0.07}>
-                <StudyCard study={other} />
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
     </DesignPage>
   )
 }

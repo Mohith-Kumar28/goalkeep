@@ -4,6 +4,7 @@ import { tones } from '@/components/design/tones'
 import { kickstarter } from '@/content/design/kickstarter'
 import { Reveal } from '@/components/primitives/reveal'
 import type { Tone } from '@/components/design/tones'
+import type { CmsProgramDate } from '@/server/cms/types'
 import { useScrollLit } from '../program-snap/use-scroll-lit'
 import { ApplyLink } from './apply-link'
 import { Rich } from './rich'
@@ -17,8 +18,9 @@ const accent: Record<Tone, { base: string; shadow: string }> = {
 
 const bubbles = kickstarter.fit.bubbles.filter((bubble) => bubble.shown)
 
-export function FitBand() {
+export function FitBand({ dates }: { dates?: CmsProgramDate } = {}) {
   const { fit } = kickstarter
+  const ctaLabel = dates?.primaryCtaLabel || fit.cta
   const { lit, register } = useScrollLit(bubbles.length)
   const done = lit >= bubbles.length
 
@@ -35,8 +37,8 @@ export function FitBand() {
           <div className="ps-fit-outro" data-on={done}>
             <p style={{ margin: 0, maxWidth: '40ch' }}>{fit.paragraphs[1]}</p>
             <div style={{ marginTop: 24 }}>
-              <ApplyLink className={ctaClass('primary')} label={fit.cta}>
-                {fit.cta}
+              <ApplyLink className={ctaClass('primary')} label={ctaLabel} dates={dates}>
+                {ctaLabel}
                 <ArrowIcon />
               </ApplyLink>
             </div>

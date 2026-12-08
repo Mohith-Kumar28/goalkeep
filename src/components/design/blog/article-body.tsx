@@ -52,6 +52,13 @@ function Block({ block }: { block: ArticleBlock }) {
           </ul>
         </div>
       )
+    case 'image':
+      return (
+        <figure className="dc-blog-hero">
+          <img src={block.src} alt={block.alt} loading="lazy" />
+          {block.caption && <figcaption>{block.caption}</figcaption>}
+        </figure>
+      )
   }
 }
 

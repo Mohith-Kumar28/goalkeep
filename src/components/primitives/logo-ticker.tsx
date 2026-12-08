@@ -45,7 +45,7 @@ function Rail({
         }
       >
         {track.map((logo, index) => (
-          <li key={`${logo.file}-${index}`} aria-hidden={index >= logos.length}>
+          <li key={`${logo.id ?? logo.url ?? logo.file}-${index}`} aria-hidden={index >= logos.length}>
             <LogoTile logo={logo} tabbable={index < logos.length} className="h-12 w-[96px] md:h-28 md:w-[228px]" />
           </li>
         ))}
@@ -65,7 +65,7 @@ function LogoTile({
 }) {
   return (
     <img
-      src={`/logos/${logo.file}`}
+      src={logo.url ? logo.url : `/logos/${logo.file}`}
       alt={logo.name}
       loading="lazy"
       decoding="async"
@@ -78,9 +78,12 @@ function LogoTile({
 }
 
 export function LogoTicker({ groups }: { groups: Array<LogoGroup> }) {
+  const visibleGroups = groups.filter((group) => group.logos.length > 0)
+  if (visibleGroups.length === 0) return null
+
   return (
     <div className="flex flex-col gap-8 md:gap-10">
-      {groups.map((group, index) => (
+      {visibleGroups.map((group, index) => (
         <section key={group.label} aria-label={group.label} className="flex flex-col gap-3 md:gap-4">
           <h3 className="shell text-center text-[length:var(--fs-sm)] font-[var(--w-bold)] tracking-[var(--tracking-label)] text-[var(--fg-2)] uppercase">
             {group.label}
@@ -89,7 +92,7 @@ export function LogoTicker({ groups }: { groups: Array<LogoGroup> }) {
               first paint already have the final height. */}
           <ul className="shell hidden flex-wrap items-center justify-center gap-x-4 gap-y-3 motion-reduce:flex md:gap-x-6 md:gap-y-6">
             {group.logos.map((logo) => (
-              <li key={logo.file}>
+              <li key={logo.id ?? logo.url ?? logo.file}>
                 <LogoTile logo={logo} className="h-16 w-[104px] md:h-24 md:w-[150px]" />
               </li>
             ))}

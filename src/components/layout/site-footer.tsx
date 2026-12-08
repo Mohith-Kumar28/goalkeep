@@ -1,5 +1,5 @@
 import { SiteLink } from '@/components/design/site-link'
-import { contactEmail, footerGroups, linkedinUrl, site } from '@/content/site'
+import { blogLive as defaultBlogLive, contactEmail, footerGroupsFor, linkedinUrl, site } from '@/content/site'
 
 function MailIcon() {
   return (
@@ -18,7 +18,8 @@ function LinkedInIcon() {
   )
 }
 
-export function SiteFooter() {
+export function SiteFooter({ blogLive = defaultBlogLive }: { blogLive?: boolean }) {
+  const groups = footerGroupsFor(blogLive)
   return (
     <footer className="dc-footer">
       <div className="dc-shell dc-footer-grid">
@@ -44,7 +45,7 @@ export function SiteFooter() {
           </div>
         </div>
         <nav aria-label="Footer" className="dc-footer-nav">
-          {footerGroups.map((group) => (
+          {groups.map((group) => (
             <div key={group.heading} data-group={group.heading.toLowerCase()}>
               <h2>{group.heading}</h2>
               <ul>

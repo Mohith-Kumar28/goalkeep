@@ -31,23 +31,28 @@ export function TeamBand({ team }: { team: typeof about.team }) {
   const columns = useInlineColumns()
   const mobile = columns !== null
   const panelRef = useRef<HTMLDivElement>(null)
+  const safeOpen =
+    openIndex !== null && openIndex < team.people.length ? openIndex : null
   const panelRow =
-    openIndex === null || columns === null
+    safeOpen === null || columns === null
       ? -1
-      : Math.floor(openIndex / columns)
+      : Math.floor(safeOpen / columns)
 
   useEffect(() => {
-    if (openIndex !== null) {
+    if (safeOpen !== null) {
       panelRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" })
     }
-  }, [openIndex])
+  }, [safeOpen])
 
+  if (team.people.length === 0) return null
+
+  const safeSelected = Math.min(selected, team.people.length - 1)
   const choose = (k: number) => {
     setSelected(k)
     if (mobile) setOpenIndex((current) => (current === k ? null : k))
   }
-  const person = team.people[selected]
-  const noteTone = TONE_ORDER[selected % 4]
+  const person = team.people[safeSelected]
+  const noteTone = TONE_ORDER[safeSelected % 4]
 
   return (
     <section
@@ -77,14 +82,14 @@ export function TeamBand({ team }: { team: typeof about.team }) {
               className="dc-spotlight-sticky"
               style={{ position: "sticky", top: 28 }}
             >
-              <div key={selected} className="dc-spotlight">
+              <div key={safeSelected} className="dc-spotlight">
                 <figure
                   className="dc-polaroid"
                   style={{ margin: 0, transform: "rotate(-1.5deg)" }}
                 >
                   <span
                     className="dc-tape"
-                    data-tone={TONE_ORDER[(selected + 1) % 4]}
+                    data-tone={TONE_ORDER[(safeSelected + 1) % 4]}
                     aria-hidden="true"
                     style={{
                       top: -15,
@@ -160,16 +165,16 @@ export function TeamBand({ team }: { team: typeof about.team }) {
             {team.people.flatMap((p, k) => {
               const card = (
                 <button
-                  key={p.name}
+                  key={`${p.name}-${k}`}
                   type="button"
                   className={
-                    (mobile ? openIndex === k : k === selected)
+                    (mobile ? safeOpen === k : k === safeSelected)
                       ? "dc-mini dc-on"
                       : "dc-mini"
                   }
                   data-tone={p.tone}
-                  aria-pressed={mobile ? undefined : k === selected}
-                  aria-expanded={mobile ? openIndex === k : undefined}
+                  aria-pressed={mobile ? undefined : k === safeSelected}
+                  aria-expanded={mobile ? safeOpen === k : undefined}
                   onClick={() => choose(k)}
                   onMouseEnter={mobile ? undefined : () => setSelected(k)}
                   onFocus={mobile ? undefined : () => setSelected(k)}
@@ -193,17 +198,17 @@ export function TeamBand({ team }: { team: typeof about.team }) {
               if (columns === null) return [card]
               const endsRow =
                 k % columns === columns - 1 || k === team.people.length - 1
-              if (!endsRow || Math.floor(k / columns) !== panelRow)
+              if (!endsRow || Math.floor(k / columns) !== panelRow || safeOpen === null)
                 return [card]
-              const open = team.people[openIndex!]
+              const open = team.people[safeOpen]
               return [
                 card,
                 <div
                   key="panel"
                   ref={panelRef}
                   className="dc-sticky dc-mini-panel"
-                  data-tone={TONE_ORDER[openIndex! % 4]}
-                  data-col={openIndex! % columns}
+                  data-tone={TONE_ORDER[safeOpen % 4]}
+                  data-col={safeOpen % columns}
                   data-cols={columns}
                   aria-live="polite"
                 >
