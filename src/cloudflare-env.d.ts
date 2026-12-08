@@ -4,20 +4,21 @@
  * only the D1 binding from wrangler.jsonc and the email, Mailchimp, export and admin variables.
  */
 declare module "cloudflare:workers" {
-  interface D1Result {
+  export interface D1Result {
     success: boolean
-    meta: { changes: number }
+    meta: { changes: number; last_row_id?: number }
   }
 
-  interface D1PreparedStatement {
+  export interface D1PreparedStatement {
     bind: (...values: Array<string | number | null>) => D1PreparedStatement
     run: () => Promise<D1Result>
     all: () => Promise<{ results: Array<Record<string, unknown>> }>
     first: () => Promise<Record<string, unknown> | null>
   }
 
-  interface D1Database {
+  export interface D1Database {
     prepare: (query: string) => D1PreparedStatement
+    batch: (statements: Array<D1PreparedStatement>) => Promise<Array<D1Result>>
   }
 
   export const env: {

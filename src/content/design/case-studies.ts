@@ -1,6 +1,6 @@
 import type { Tone } from '@/components/design/tones'
 
-export type CaseStudySlug = 'peepul' | 'british-asian-trust' | 'vanavil' | 'baithak'
+export type CaseStudySlug = string
 
 export type Sector = 'edu' | 'health' | 'cp' | 'liv' | 'arts'
 export type Audience = 'np' | 'fund' | 'eco'
@@ -640,7 +640,7 @@ export const caseStudies: Array<CaseStudy> = [
 
 const bySlug = new Map(caseStudies.map((study) => [study.slug, study]))
 
-export const getCaseStudy = (slug: string): CaseStudy | undefined => bySlug.get(slug as CaseStudySlug)
+export const getCaseStudy = (slug: string): CaseStudy | undefined => bySlug.get(slug)
 
 /** A study's card summary: the one line every case-study card on the site uses. */
 export const studySummary = (slug: CaseStudySlug) => bySlug.get(slug)?.card.summary ?? ''

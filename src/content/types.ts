@@ -98,7 +98,10 @@ export type Faq = Verify<{
 }>
 
 export type PartnerLogo = {
+  id?: number
   file: string
+  /** Full URL (`/api/media/...`, `/logos/...`, `https://...`); overrides `/logos/${file}` when set. */
+  url?: string
   name: string
   /** `funder` covers funders and intermediaries; it picks the row. */
   kind: 'org' | 'funder'

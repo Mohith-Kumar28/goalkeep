@@ -28,9 +28,11 @@ import { Route as ResourcesNewsletterRouteImport } from './routes/resources/news
 import { Route as ServicesSlugRouteImport } from './routes/services/$slug'
 import { Route as AdminCollectionIndexRouteImport } from './routes/admin.$collection.index'
 import { Route as AdminCollectionIdRouteImport } from './routes/admin.$collection.$id'
+import { Route as ApiAdminMediaRouteImport } from './routes/api/admin/media'
 import { Route as ApiExportContactDotcsvRouteImport } from './routes/api/export/contact[.]csv'
 import { Route as ApiExportNewsletterDotcsvRouteImport } from './routes/api/export/newsletter[.]csv'
 import { Route as ApiExportQuizDotcsvRouteImport } from './routes/api/export/quiz[.]csv'
+import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
 import { Route as ResourcesBlogIndexRouteImport } from './routes/resources/blog/index'
 import { Route as ResourcesBlogSlugRouteImport } from './routes/resources/blog/$slug'
 import { Route as ApiAdminExportCollectionRouteImport } from './routes/api/admin/export/$collection'
@@ -130,6 +132,11 @@ const AdminCollectionIdRoute = AdminCollectionIdRouteImport.update({
   path: '/$collection/$id',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiAdminMediaRoute = ApiAdminMediaRouteImport.update({
+  id: '/api/admin/media',
+  path: '/api/admin/media',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExportContactDotcsvRoute = ApiExportContactDotcsvRouteImport.update({
   id: '/api/export/contact.csv',
   path: '/api/export/contact.csv',
@@ -144,6 +151,11 @@ const ApiExportNewsletterDotcsvRoute =
 const ApiExportQuizDotcsvRoute = ApiExportQuizDotcsvRouteImport.update({
   id: '/api/export/quiz.csv',
   path: '/api/export/quiz.csv',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMediaIdRoute = ApiMediaIdRouteImport.update({
+  id: '/api/media/$id',
+  path: '/api/media/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResourcesBlogIndexRoute = ResourcesBlogIndexRouteImport.update({
@@ -182,9 +194,11 @@ export interface FileRoutesByFullPath {
   '/case-studies/': typeof CaseStudiesIndexRoute
   '/programs/': typeof ProgramsIndexRoute
   '/admin/$collection/$id': typeof AdminCollectionIdRoute
+  '/api/admin/media': typeof ApiAdminMediaRoute
   '/api/export/contact.csv': typeof ApiExportContactDotcsvRoute
   '/api/export/newsletter.csv': typeof ApiExportNewsletterDotcsvRoute
   '/api/export/quiz.csv': typeof ApiExportQuizDotcsvRoute
+  '/api/media/$id': typeof ApiMediaIdRoute
   '/resources/blog/$slug': typeof ResourcesBlogSlugRoute
   '/admin/$collection/': typeof AdminCollectionIndexRoute
   '/resources/blog/': typeof ResourcesBlogIndexRoute
@@ -208,9 +222,11 @@ export interface FileRoutesByTo {
   '/case-studies': typeof CaseStudiesIndexRoute
   '/programs': typeof ProgramsIndexRoute
   '/admin/$collection/$id': typeof AdminCollectionIdRoute
+  '/api/admin/media': typeof ApiAdminMediaRoute
   '/api/export/contact.csv': typeof ApiExportContactDotcsvRoute
   '/api/export/newsletter.csv': typeof ApiExportNewsletterDotcsvRoute
   '/api/export/quiz.csv': typeof ApiExportQuizDotcsvRoute
+  '/api/media/$id': typeof ApiMediaIdRoute
   '/resources/blog/$slug': typeof ResourcesBlogSlugRoute
   '/admin/$collection': typeof AdminCollectionIndexRoute
   '/resources/blog': typeof ResourcesBlogIndexRoute
@@ -236,9 +252,11 @@ export interface FileRoutesById {
   '/case-studies/': typeof CaseStudiesIndexRoute
   '/programs/': typeof ProgramsIndexRoute
   '/admin/$collection/$id': typeof AdminCollectionIdRoute
+  '/api/admin/media': typeof ApiAdminMediaRoute
   '/api/export/contact.csv': typeof ApiExportContactDotcsvRoute
   '/api/export/newsletter.csv': typeof ApiExportNewsletterDotcsvRoute
   '/api/export/quiz.csv': typeof ApiExportQuizDotcsvRoute
+  '/api/media/$id': typeof ApiMediaIdRoute
   '/resources/blog/$slug': typeof ResourcesBlogSlugRoute
   '/admin/$collection/': typeof AdminCollectionIndexRoute
   '/resources/blog/': typeof ResourcesBlogIndexRoute
@@ -265,9 +283,11 @@ export interface FileRouteTypes {
     | '/case-studies/'
     | '/programs/'
     | '/admin/$collection/$id'
+    | '/api/admin/media'
     | '/api/export/contact.csv'
     | '/api/export/newsletter.csv'
     | '/api/export/quiz.csv'
+    | '/api/media/$id'
     | '/resources/blog/$slug'
     | '/admin/$collection/'
     | '/resources/blog/'
@@ -291,9 +311,11 @@ export interface FileRouteTypes {
     | '/case-studies'
     | '/programs'
     | '/admin/$collection/$id'
+    | '/api/admin/media'
     | '/api/export/contact.csv'
     | '/api/export/newsletter.csv'
     | '/api/export/quiz.csv'
+    | '/api/media/$id'
     | '/resources/blog/$slug'
     | '/admin/$collection'
     | '/resources/blog'
@@ -318,9 +340,11 @@ export interface FileRouteTypes {
     | '/case-studies/'
     | '/programs/'
     | '/admin/$collection/$id'
+    | '/api/admin/media'
     | '/api/export/contact.csv'
     | '/api/export/newsletter.csv'
     | '/api/export/quiz.csv'
+    | '/api/media/$id'
     | '/resources/blog/$slug'
     | '/admin/$collection/'
     | '/resources/blog/'
@@ -344,9 +368,11 @@ export interface RootRouteChildren {
   ServicesSlugRoute: typeof ServicesSlugRoute
   CaseStudiesIndexRoute: typeof CaseStudiesIndexRoute
   ProgramsIndexRoute: typeof ProgramsIndexRoute
+  ApiAdminMediaRoute: typeof ApiAdminMediaRoute
   ApiExportContactDotcsvRoute: typeof ApiExportContactDotcsvRoute
   ApiExportNewsletterDotcsvRoute: typeof ApiExportNewsletterDotcsvRoute
   ApiExportQuizDotcsvRoute: typeof ApiExportQuizDotcsvRoute
+  ApiMediaIdRoute: typeof ApiMediaIdRoute
   ResourcesBlogSlugRoute: typeof ResourcesBlogSlugRoute
   ResourcesBlogIndexRoute: typeof ResourcesBlogIndexRoute
   ApiAdminExportCollectionRoute: typeof ApiAdminExportCollectionRoute
@@ -487,6 +513,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCollectionIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/admin/media': {
+      id: '/api/admin/media'
+      path: '/api/admin/media'
+      fullPath: '/api/admin/media'
+      preLoaderRoute: typeof ApiAdminMediaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/export/contact.csv': {
       id: '/api/export/contact.csv'
       path: '/api/export/contact.csv'
@@ -506,6 +539,13 @@ declare module '@tanstack/react-router' {
       path: '/api/export/quiz.csv'
       fullPath: '/api/export/quiz.csv'
       preLoaderRoute: typeof ApiExportQuizDotcsvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/media/$id': {
+      id: '/api/media/$id'
+      path: '/api/media/$id'
+      fullPath: '/api/media/$id'
+      preLoaderRoute: typeof ApiMediaIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/resources/blog/': {
@@ -563,9 +603,11 @@ const rootRouteChildren: RootRouteChildren = {
   ServicesSlugRoute: ServicesSlugRoute,
   CaseStudiesIndexRoute: CaseStudiesIndexRoute,
   ProgramsIndexRoute: ProgramsIndexRoute,
+  ApiAdminMediaRoute: ApiAdminMediaRoute,
   ApiExportContactDotcsvRoute: ApiExportContactDotcsvRoute,
   ApiExportNewsletterDotcsvRoute: ApiExportNewsletterDotcsvRoute,
   ApiExportQuizDotcsvRoute: ApiExportQuizDotcsvRoute,
+  ApiMediaIdRoute: ApiMediaIdRoute,
   ResourcesBlogSlugRoute: ResourcesBlogSlugRoute,
   ResourcesBlogIndexRoute: ResourcesBlogIndexRoute,
   ApiAdminExportCollectionRoute: ApiAdminExportCollectionRoute,
