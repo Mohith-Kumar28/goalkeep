@@ -1,11 +1,14 @@
 import { Link } from "@tanstack/react-router"
-import { Download } from "lucide-react"
+import { ArrowRight, Download } from "lucide-react"
 import { collections } from "@/server/admin/collections"
 import type { OverviewResult } from "@/server/admin/api"
+import { CMS_SECTIONS } from "@/server/cms/types"
+import type { CmsCounts } from "@/server/cms/types"
 import { collectionIcons } from "./collection-icons"
+import { cmsSectionIcons, cmsSectionRoutes, cmsSummaryLine } from "./cms/cms-icons"
 import { When, titleOf } from "./format"
 
-export function Overview({ data }: { data: OverviewResult }) {
+export function Overview({ data, cms }: { data: OverviewResult; cms: CmsCounts }) {
   const feed = data.collections
     .flatMap((entry) => entry.latest.map((row) => ({ id: entry.id, row })))
     .sort((a, b) => String(b.row.created_at).localeCompare(String(a.row.created_at)))
@@ -16,7 +19,7 @@ export function Overview({ data }: { data: OverviewResult }) {
       <header className="ad-head">
         <div>
           <h1>Overview</h1>
-          <p>Everything the site has collected, and what came in this week.</p>
+          <p>Submissions collected from the site and live website content you can edit.</p>
         </div>
       </header>
 
@@ -47,6 +50,42 @@ export function Overview({ data }: { data: OverviewResult }) {
           )
         })}
       </div>
+
+      <section className="ad-section" aria-labelledby="website-content-heading">
+        <div className="ad-section-head">
+          <div>
+            <h2 id="website-content-heading">Website content</h2>
+            <p className="ad-hint">Edit banners, cohort deadlines, partners, team profiles, editions, case studies, and blog posts.</p>
+          </div>
+        </div>
+        <div className="ad-cms-grid">
+          {CMS_SECTIONS.map((section) => {
+            const Icon = cmsSectionIcons[section.id]
+            const summary = cmsSummaryLine(section.id, cms)
+            return (
+              <section key={section.id} className="ad-card ad-cms-tile" aria-label={section.label}>
+                <div className="ad-tile-top">
+                  <Icon aria-hidden />
+                  <span>{section.label}</span>
+                  {summary.tone && (
+                    <span className="ad-chip" data-tone={summary.tone} style={{ marginLeft: "auto" }}>
+                      {summary.headline}
+                    </span>
+                  )}
+                </div>
+                {!summary.tone && <div className="ad-cms-stat num">{summary.headline}</div>}
+                <p className="ad-cms-detail">{summary.detail}</p>
+                <div className="ad-tile-links">
+                  <Link to={cmsSectionRoutes[section.id]}>
+                    Manage
+                    <ArrowRight aria-hidden style={{ width: 14, height: 14 }} />
+                  </Link>
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      </section>
 
       <section className="ad-card" aria-labelledby="recent">
         <div className="ad-card-head">

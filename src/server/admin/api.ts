@@ -124,8 +124,14 @@ export type UpdateResult =
   | { ok: true; row: RecordRow }
   | { ok: false; errors: Record<string, string> }
 
+const EDITION_KEY = /^[a-z0-9-]+$/
+
 /** Returns the cleaned value, or the message to show beside the field. */
-function cleanValue(field: Field, raw: unknown): { value: string | null } | { error: string } {
+function cleanValue(
+  field: Field,
+  raw: unknown,
+  allowedOptions?: ReadonlySet<string>,
+): { value: string | null } | { error: string } {
   const text = typeof raw === "string" ? raw.trim() : ""
   if (!text) return field.required ? { error: `${field.label} is required.` } : { value: null }
   if (field.max && text.length > field.max) {
@@ -134,8 +140,12 @@ function cleanValue(field: Field, raw: unknown): { value: string | null } | { er
   if (field.kind === "email") {
     return EMAIL.test(text) ? { value: text.toLowerCase() } : { error: "Enter a valid email address." }
   }
-  if (field.kind === "select" && !field.options?.some((o) => o.value === text)) {
-    return { error: `Choose one of the ${field.label.toLowerCase()} options.` }
+  if (field.kind === "select") {
+    const matchesStatic = field.options?.some((o) => o.value === text) ?? false
+    const matchesDynamic = allowedOptions?.has(text) ?? false
+    if (!matchesStatic && !matchesDynamic) {
+      return { error: `Choose one of the ${field.label.toLowerCase()} options.` }
+    }
   }
   return { value: text }
 }
@@ -150,6 +160,28 @@ export const updateRecord = createServerFn({ method: "POST" })
     await requireAdmin()
     const { collection, id, values } = data
     const editable = new Map(collection.fields.filter((f) => f.editable).map((f) => [f.key, f]))
+    const database = await db()
+
+    let cmsEditions: Set<string> | undefined
+    if (collection.id === "newsletter" && "edition" in values) {
+      cmsEditions = new Set<string>()
+      try {
+        const { results } = await database
+          .prepare("SELECT edition_key FROM cms_newsletter_editions")
+          .all()
+        for (const row of results) {
+          if (typeof row.edition_key === "string" && row.edition_key) {
+            cmsEditions.add(row.edition_key)
+          }
+        }
+      } catch {
+        // Fallback when cms_newsletter_editions table is not migrated yet.
+      }
+      const rawEdition = typeof values.edition === "string" ? values.edition.trim() : ""
+      if (rawEdition && EDITION_KEY.test(rawEdition)) {
+        cmsEditions.add(rawEdition)
+      }
+    }
 
     const errors: Record<string, string> = {}
     const clean: Record<string, string | null> = {}
@@ -158,7 +190,9 @@ export const updateRecord = createServerFn({ method: "POST" })
     }
     for (const field of editable.values()) {
       if (!(field.key in values)) continue
-      const result = cleanValue(field, values[field.key])
+      const dynamicOptions =
+        collection.id === "newsletter" && field.key === "edition" ? cmsEditions : undefined
+      const result = cleanValue(field, values[field.key], dynamicOptions)
       if ("error" in result) errors[field.key] = result.error
       else clean[field.key] = result.value
     }
@@ -167,7 +201,6 @@ export const updateRecord = createServerFn({ method: "POST" })
       return { ok: false, errors: Object.keys(errors).length ? errors : { _form: "Nothing to save." } }
     }
 
-    const database = await db()
     try {
       const result = await database
         .prepare(`UPDATE ${collection.table} SET ${keys.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`)

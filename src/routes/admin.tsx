@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, notFound, redirect } from "@tanstack/react-router"
 import { AdminShell } from "@/components/admin/shell"
 import { adminSession, overview } from "@/server/admin/api"
+import { cmsCounts } from "@/server/cms/admin-api"
 
 /**
  * The admin area. Signed out, only /admin answers (with the login screen);
@@ -17,19 +18,23 @@ export const Route = createFileRoute("/admin")({
     if (!session.signedIn && location.pathname.replace(/\/$/, "") !== "/admin") throw redirect({ to: "/admin" })
     return { signedIn: session.signedIn }
   },
-  loader: async ({ context }) => (context.signedIn ? overview() : null),
+  loader: async ({ context }) => {
+    if (!context.signedIn) return null
+    const [overviewData, cms] = await Promise.all([overview(), cmsCounts()])
+    return { overview: overviewData, cms }
+  },
   component: AdminLayout,
 })
 
 function AdminLayout() {
   const data = Route.useLoaderData()
   if (!data) return <Outlet />
-  const totals = Object.fromEntries(data.collections.map((c) => [c.id, c.total])) as Record<
+  const totals = Object.fromEntries(data.overview.collections.map((c) => [c.id, c.total])) as Record<
     "contact" | "newsletter" | "quiz",
     number
   >
   return (
-    <AdminShell totals={totals}>
+    <AdminShell totals={totals} cms={data.cms}>
       <Outlet />
     </AdminShell>
   )

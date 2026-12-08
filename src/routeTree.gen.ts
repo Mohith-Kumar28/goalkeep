@@ -28,6 +28,11 @@ import { Route as ResourcesNewsletterRouteImport } from './routes/resources/news
 import { Route as ServicesSlugRouteImport } from './routes/services/$slug'
 import { Route as AdminCollectionIndexRouteImport } from './routes/admin.$collection.index'
 import { Route as AdminCollectionIdRouteImport } from './routes/admin.$collection.$id'
+import { Route as AdminCmsBannerRouteImport } from './routes/admin.cms.banner'
+import { Route as AdminCmsDatesRouteImport } from './routes/admin.cms.dates'
+import { Route as AdminCmsEditionsRouteImport } from './routes/admin.cms.editions'
+import { Route as AdminCmsPartnersRouteImport } from './routes/admin.cms.partners'
+import { Route as AdminCmsTeamRouteImport } from './routes/admin.cms.team'
 import { Route as ApiAdminMediaRouteImport } from './routes/api/admin/media'
 import { Route as ApiExportContactDotcsvRouteImport } from './routes/api/export/contact[.]csv'
 import { Route as ApiExportNewsletterDotcsvRouteImport } from './routes/api/export/newsletter[.]csv'
@@ -35,6 +40,10 @@ import { Route as ApiExportQuizDotcsvRouteImport } from './routes/api/export/qui
 import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
 import { Route as ResourcesBlogIndexRouteImport } from './routes/resources/blog/index'
 import { Route as ResourcesBlogSlugRouteImport } from './routes/resources/blog/$slug'
+import { Route as AdminCmsBlogIndexRouteImport } from './routes/admin.cms.blog.index'
+import { Route as AdminCmsBlogIdRouteImport } from './routes/admin.cms.blog.$id'
+import { Route as AdminCmsCaseStudiesIndexRouteImport } from './routes/admin.cms.case-studies.index'
+import { Route as AdminCmsCaseStudiesIdRouteImport } from './routes/admin.cms.case-studies.$id'
 import { Route as ApiAdminExportCollectionRouteImport } from './routes/api/admin/export/$collection'
 
 const IndexRoute = IndexRouteImport.update({
@@ -132,6 +141,31 @@ const AdminCollectionIdRoute = AdminCollectionIdRouteImport.update({
   path: '/$collection/$id',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCmsBannerRoute = AdminCmsBannerRouteImport.update({
+  id: '/cms/banner',
+  path: '/cms/banner',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCmsDatesRoute = AdminCmsDatesRouteImport.update({
+  id: '/cms/dates',
+  path: '/cms/dates',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCmsEditionsRoute = AdminCmsEditionsRouteImport.update({
+  id: '/cms/editions',
+  path: '/cms/editions',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCmsPartnersRoute = AdminCmsPartnersRouteImport.update({
+  id: '/cms/partners',
+  path: '/cms/partners',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCmsTeamRoute = AdminCmsTeamRouteImport.update({
+  id: '/cms/team',
+  path: '/cms/team',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ApiAdminMediaRoute = ApiAdminMediaRouteImport.update({
   id: '/api/admin/media',
   path: '/api/admin/media',
@@ -168,6 +202,27 @@ const ResourcesBlogSlugRoute = ResourcesBlogSlugRouteImport.update({
   path: '/resources/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminCmsBlogIndexRoute = AdminCmsBlogIndexRouteImport.update({
+  id: '/cms/blog/',
+  path: '/cms/blog/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCmsBlogIdRoute = AdminCmsBlogIdRouteImport.update({
+  id: '/cms/blog/$id',
+  path: '/cms/blog/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCmsCaseStudiesIndexRoute =
+  AdminCmsCaseStudiesIndexRouteImport.update({
+    id: '/cms/case-studies/',
+    path: '/cms/case-studies/',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminCmsCaseStudiesIdRoute = AdminCmsCaseStudiesIdRouteImport.update({
+  id: '/cms/case-studies/$id',
+  path: '/cms/case-studies/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ApiAdminExportCollectionRoute =
   ApiAdminExportCollectionRouteImport.update({
     id: '/api/admin/export/$collection',
@@ -194,6 +249,11 @@ export interface FileRoutesByFullPath {
   '/case-studies/': typeof CaseStudiesIndexRoute
   '/programs/': typeof ProgramsIndexRoute
   '/admin/$collection/$id': typeof AdminCollectionIdRoute
+  '/admin/cms/banner': typeof AdminCmsBannerRoute
+  '/admin/cms/dates': typeof AdminCmsDatesRoute
+  '/admin/cms/editions': typeof AdminCmsEditionsRoute
+  '/admin/cms/partners': typeof AdminCmsPartnersRoute
+  '/admin/cms/team': typeof AdminCmsTeamRoute
   '/api/admin/media': typeof ApiAdminMediaRoute
   '/api/export/contact.csv': typeof ApiExportContactDotcsvRoute
   '/api/export/newsletter.csv': typeof ApiExportNewsletterDotcsvRoute
@@ -202,7 +262,11 @@ export interface FileRoutesByFullPath {
   '/resources/blog/$slug': typeof ResourcesBlogSlugRoute
   '/admin/$collection/': typeof AdminCollectionIndexRoute
   '/resources/blog/': typeof ResourcesBlogIndexRoute
+  '/admin/cms/blog/$id': typeof AdminCmsBlogIdRoute
+  '/admin/cms/case-studies/$id': typeof AdminCmsCaseStudiesIdRoute
   '/api/admin/export/$collection': typeof ApiAdminExportCollectionRoute
+  '/admin/cms/blog/': typeof AdminCmsBlogIndexRoute
+  '/admin/cms/case-studies/': typeof AdminCmsCaseStudiesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -222,6 +286,11 @@ export interface FileRoutesByTo {
   '/case-studies': typeof CaseStudiesIndexRoute
   '/programs': typeof ProgramsIndexRoute
   '/admin/$collection/$id': typeof AdminCollectionIdRoute
+  '/admin/cms/banner': typeof AdminCmsBannerRoute
+  '/admin/cms/dates': typeof AdminCmsDatesRoute
+  '/admin/cms/editions': typeof AdminCmsEditionsRoute
+  '/admin/cms/partners': typeof AdminCmsPartnersRoute
+  '/admin/cms/team': typeof AdminCmsTeamRoute
   '/api/admin/media': typeof ApiAdminMediaRoute
   '/api/export/contact.csv': typeof ApiExportContactDotcsvRoute
   '/api/export/newsletter.csv': typeof ApiExportNewsletterDotcsvRoute
@@ -230,7 +299,11 @@ export interface FileRoutesByTo {
   '/resources/blog/$slug': typeof ResourcesBlogSlugRoute
   '/admin/$collection': typeof AdminCollectionIndexRoute
   '/resources/blog': typeof ResourcesBlogIndexRoute
+  '/admin/cms/blog/$id': typeof AdminCmsBlogIdRoute
+  '/admin/cms/case-studies/$id': typeof AdminCmsCaseStudiesIdRoute
   '/api/admin/export/$collection': typeof ApiAdminExportCollectionRoute
+  '/admin/cms/blog': typeof AdminCmsBlogIndexRoute
+  '/admin/cms/case-studies': typeof AdminCmsCaseStudiesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -252,6 +325,11 @@ export interface FileRoutesById {
   '/case-studies/': typeof CaseStudiesIndexRoute
   '/programs/': typeof ProgramsIndexRoute
   '/admin/$collection/$id': typeof AdminCollectionIdRoute
+  '/admin/cms/banner': typeof AdminCmsBannerRoute
+  '/admin/cms/dates': typeof AdminCmsDatesRoute
+  '/admin/cms/editions': typeof AdminCmsEditionsRoute
+  '/admin/cms/partners': typeof AdminCmsPartnersRoute
+  '/admin/cms/team': typeof AdminCmsTeamRoute
   '/api/admin/media': typeof ApiAdminMediaRoute
   '/api/export/contact.csv': typeof ApiExportContactDotcsvRoute
   '/api/export/newsletter.csv': typeof ApiExportNewsletterDotcsvRoute
@@ -260,7 +338,11 @@ export interface FileRoutesById {
   '/resources/blog/$slug': typeof ResourcesBlogSlugRoute
   '/admin/$collection/': typeof AdminCollectionIndexRoute
   '/resources/blog/': typeof ResourcesBlogIndexRoute
+  '/admin/cms/blog/$id': typeof AdminCmsBlogIdRoute
+  '/admin/cms/case-studies/$id': typeof AdminCmsCaseStudiesIdRoute
   '/api/admin/export/$collection': typeof ApiAdminExportCollectionRoute
+  '/admin/cms/blog/': typeof AdminCmsBlogIndexRoute
+  '/admin/cms/case-studies/': typeof AdminCmsCaseStudiesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -283,6 +365,11 @@ export interface FileRouteTypes {
     | '/case-studies/'
     | '/programs/'
     | '/admin/$collection/$id'
+    | '/admin/cms/banner'
+    | '/admin/cms/dates'
+    | '/admin/cms/editions'
+    | '/admin/cms/partners'
+    | '/admin/cms/team'
     | '/api/admin/media'
     | '/api/export/contact.csv'
     | '/api/export/newsletter.csv'
@@ -291,7 +378,11 @@ export interface FileRouteTypes {
     | '/resources/blog/$slug'
     | '/admin/$collection/'
     | '/resources/blog/'
+    | '/admin/cms/blog/$id'
+    | '/admin/cms/case-studies/$id'
     | '/api/admin/export/$collection'
+    | '/admin/cms/blog/'
+    | '/admin/cms/case-studies/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -311,6 +402,11 @@ export interface FileRouteTypes {
     | '/case-studies'
     | '/programs'
     | '/admin/$collection/$id'
+    | '/admin/cms/banner'
+    | '/admin/cms/dates'
+    | '/admin/cms/editions'
+    | '/admin/cms/partners'
+    | '/admin/cms/team'
     | '/api/admin/media'
     | '/api/export/contact.csv'
     | '/api/export/newsletter.csv'
@@ -319,7 +415,11 @@ export interface FileRouteTypes {
     | '/resources/blog/$slug'
     | '/admin/$collection'
     | '/resources/blog'
+    | '/admin/cms/blog/$id'
+    | '/admin/cms/case-studies/$id'
     | '/api/admin/export/$collection'
+    | '/admin/cms/blog'
+    | '/admin/cms/case-studies'
   id:
     | '__root__'
     | '/'
@@ -340,6 +440,11 @@ export interface FileRouteTypes {
     | '/case-studies/'
     | '/programs/'
     | '/admin/$collection/$id'
+    | '/admin/cms/banner'
+    | '/admin/cms/dates'
+    | '/admin/cms/editions'
+    | '/admin/cms/partners'
+    | '/admin/cms/team'
     | '/api/admin/media'
     | '/api/export/contact.csv'
     | '/api/export/newsletter.csv'
@@ -348,7 +453,11 @@ export interface FileRouteTypes {
     | '/resources/blog/$slug'
     | '/admin/$collection/'
     | '/resources/blog/'
+    | '/admin/cms/blog/$id'
+    | '/admin/cms/case-studies/$id'
     | '/api/admin/export/$collection'
+    | '/admin/cms/blog/'
+    | '/admin/cms/case-studies/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -513,6 +622,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCollectionIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/cms/banner': {
+      id: '/admin/cms/banner'
+      path: '/cms/banner'
+      fullPath: '/admin/cms/banner'
+      preLoaderRoute: typeof AdminCmsBannerRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cms/dates': {
+      id: '/admin/cms/dates'
+      path: '/cms/dates'
+      fullPath: '/admin/cms/dates'
+      preLoaderRoute: typeof AdminCmsDatesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cms/editions': {
+      id: '/admin/cms/editions'
+      path: '/cms/editions'
+      fullPath: '/admin/cms/editions'
+      preLoaderRoute: typeof AdminCmsEditionsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cms/partners': {
+      id: '/admin/cms/partners'
+      path: '/cms/partners'
+      fullPath: '/admin/cms/partners'
+      preLoaderRoute: typeof AdminCmsPartnersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cms/team': {
+      id: '/admin/cms/team'
+      path: '/cms/team'
+      fullPath: '/admin/cms/team'
+      preLoaderRoute: typeof AdminCmsTeamRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/api/admin/media': {
       id: '/api/admin/media'
       path: '/api/admin/media'
@@ -562,6 +706,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResourcesBlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/cms/blog/': {
+      id: '/admin/cms/blog/'
+      path: '/cms/blog'
+      fullPath: '/admin/cms/blog/'
+      preLoaderRoute: typeof AdminCmsBlogIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cms/blog/$id': {
+      id: '/admin/cms/blog/$id'
+      path: '/cms/blog/$id'
+      fullPath: '/admin/cms/blog/$id'
+      preLoaderRoute: typeof AdminCmsBlogIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cms/case-studies/': {
+      id: '/admin/cms/case-studies/'
+      path: '/cms/case-studies'
+      fullPath: '/admin/cms/case-studies/'
+      preLoaderRoute: typeof AdminCmsCaseStudiesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/cms/case-studies/$id': {
+      id: '/admin/cms/case-studies/$id'
+      path: '/cms/case-studies/$id'
+      fullPath: '/admin/cms/case-studies/$id'
+      preLoaderRoute: typeof AdminCmsCaseStudiesIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/api/admin/export/$collection': {
       id: '/api/admin/export/$collection'
       path: '/api/admin/export/$collection'
@@ -575,13 +747,31 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCollectionIdRoute: typeof AdminCollectionIdRoute
+  AdminCmsBannerRoute: typeof AdminCmsBannerRoute
+  AdminCmsDatesRoute: typeof AdminCmsDatesRoute
+  AdminCmsEditionsRoute: typeof AdminCmsEditionsRoute
+  AdminCmsPartnersRoute: typeof AdminCmsPartnersRoute
+  AdminCmsTeamRoute: typeof AdminCmsTeamRoute
   AdminCollectionIndexRoute: typeof AdminCollectionIndexRoute
+  AdminCmsBlogIdRoute: typeof AdminCmsBlogIdRoute
+  AdminCmsCaseStudiesIdRoute: typeof AdminCmsCaseStudiesIdRoute
+  AdminCmsBlogIndexRoute: typeof AdminCmsBlogIndexRoute
+  AdminCmsCaseStudiesIndexRoute: typeof AdminCmsCaseStudiesIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
   AdminCollectionIdRoute: AdminCollectionIdRoute,
+  AdminCmsBannerRoute: AdminCmsBannerRoute,
+  AdminCmsDatesRoute: AdminCmsDatesRoute,
+  AdminCmsEditionsRoute: AdminCmsEditionsRoute,
+  AdminCmsPartnersRoute: AdminCmsPartnersRoute,
+  AdminCmsTeamRoute: AdminCmsTeamRoute,
   AdminCollectionIndexRoute: AdminCollectionIndexRoute,
+  AdminCmsBlogIdRoute: AdminCmsBlogIdRoute,
+  AdminCmsCaseStudiesIdRoute: AdminCmsCaseStudiesIdRoute,
+  AdminCmsBlogIndexRoute: AdminCmsBlogIndexRoute,
+  AdminCmsCaseStudiesIndexRoute: AdminCmsCaseStudiesIndexRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
