@@ -123,7 +123,7 @@ export function CaseStudiesList({ initialStudies }: { initialStudies: Array<CmsC
                     </span>
                     {study.featuredOnHome && (
                       <span className="ad-chip" data-tone="blue">
-                        <Star aria-hidden style={{ width: 11, height: 11, verticalAlign: -1, marginRight: 3 }} />
+                        <Star aria-hidden />
                         Featured on home
                       </span>
                     )}
