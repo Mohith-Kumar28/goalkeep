@@ -4,13 +4,14 @@ import { about } from '@/content/design/about'
 import type { Person } from '@/content/design/about'
 import { articleList } from '@/content/design/blog'
 import type { Article, ArticleBlock, RelatedPost } from '@/content/design/blog'
-import { caseStudies } from '@/content/design/case-studies'
+import { caseStudies, caseStudyHref } from '@/content/design/case-studies'
 import type { Audience, CaseStudy, Sector } from '@/content/design/case-studies'
 import { newsletter } from '@/content/design/newsletter'
 import type { Edition } from '@/content/design/newsletter'
 import { partnerGroups } from '@/content/partners'
 import { banner, blogLive as defaultBlogLive } from '@/content/site'
 import type { PartnerLogo } from '@/content/types'
+import { blogPostCard, blogPostHref, caseStudyCard, refreshRelated } from './related'
 import { defaultProgramDatesMap, ensureCmsSeeded } from './seed'
 import type {
   CmsBannerItem,
@@ -28,6 +29,7 @@ import type {
   PartnerKind,
   SaveResult,
 } from './types'
+import { programBadge } from './types'
 import {
   parseBannerItemInput,
   parseBlogPostInput,
@@ -121,7 +123,6 @@ export function rowToProgramDate(row: DbRow): CmsProgramDate {
     programName: str(row.program_name),
     cohortLabel: str(row.cohort_label),
     deadlineDate: str(row.deadline_date),
-    heroBadge: str(row.hero_badge),
     glanceText: str(row.glance_text),
     primaryCtaLabel: str(row.primary_cta_label),
     applyUrl: str(row.apply_url, '#contact'),
@@ -516,7 +517,12 @@ export async function queryPublicBlogPostBySlug(
       .prepare('SELECT * FROM cms_blog_posts WHERE slug = ? AND published = 1')
       .bind(slug)
       .first()
-    return row ? blogPostToPublic(rowToBlogPost(row)) : null
+    if (!row) return null
+    const article = blogPostToPublic(rowToBlogPost(row))
+    if (article.related.length === 0) return article
+    const [posts, studies] = await Promise.all([queryPublicBlogPosts(db), queryPublicCaseStudies(db)])
+    const live = [...posts.map(blogPostCard), ...studies.map(caseStudyCard)]
+    return { ...article, related: refreshRelated(article.related, live) }
   } catch {
     return articleList.find((article) => article.slug === slug) ?? null
   }
@@ -723,7 +729,7 @@ export async function saveProgramDate(
       v.programName,
       v.cohortLabel,
       v.deadlineDate,
-      v.heroBadge,
+      programBadge(v),
       v.glanceText,
       v.primaryCtaLabel,
       v.applyUrl,
@@ -1132,6 +1138,15 @@ export async function listBlogPosts(db: D1Database): Promise<Array<CmsBlogPost>>
     .prepare('SELECT * FROM cms_blog_posts ORDER BY sort_order ASC, id ASC')
     .all()
   return results.map(rowToBlogPost)
+}
+
+/** Every post and case study a blog post can point to, drafts included, as ready-made cards. */
+export async function listRelatedOptions(db: D1Database): Promise<Array<RelatedPost & { href: string; draft: boolean }>> {
+  const [posts, studies] = await Promise.all([listBlogPosts(db), listCaseStudies(db)])
+  return [
+    ...posts.map((post) => ({ ...blogPostCard(blogPostToPublic(post)), href: blogPostHref(post.slug), draft: !post.published })),
+    ...studies.map((study) => ({ ...caseStudyCard(caseStudyToPublic(study)), href: caseStudyHref(study.slug), draft: !study.published })),
+  ]
 }
 
 export async function getBlogPostById(db: D1Database, id: number): Promise<CmsBlogPost | null> {

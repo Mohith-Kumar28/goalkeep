@@ -73,6 +73,10 @@ export const EDITION_BUTTON_PRESETS = [
   { id: 'teal', label: 'Teal', bg: '#2F9C8F', fg: '#FFFFFF' },
 ] as const
 
+/** The hero badge is built from the name and cohort so the three can never disagree. */
+export const programBadge = (date: { programName: string; cohortLabel: string }) =>
+  `${date.programName} · next cohort begins ${date.cohortLabel}`
+
 export type PartnerKind = 'org' | 'funder'
 export type EditionImageSide = 'left' | 'right'
 
@@ -118,7 +122,6 @@ export type CmsProgramDate = {
   programName: string
   cohortLabel: string
   deadlineDate: string
-  heroBadge: string
   glanceText: string
   primaryCtaLabel: string
   applyUrl: string
@@ -267,7 +270,6 @@ export type CmsProgramDateInput = {
   programName: string
   cohortLabel: string
   deadlineDate: string
-  heroBadge: string
   glanceText: string
   primaryCtaLabel: string
   applyUrl: string

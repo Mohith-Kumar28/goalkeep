@@ -17,10 +17,11 @@ import {
   FOCAL_PRESETS,
   FieldError,
   FormError,
-  ReorderButtons,
+  DragHandle,
   StatusNotice,
   TONE_OPTIONS,
   arrayMove,
+  useDragReorder,
 } from "./ui"
 
 type TeamDraft = {
@@ -109,6 +110,8 @@ export function TeamEditor({ initialTeam }: { initialTeam: Array<CmsTeamMember> 
     }
   }
 
+  const drag = useDragReorder((from, to) => void moveMember(from, to))
+
   async function moveMember(from: number, to: number) {
     if (reordering) return
     const prev = members
@@ -177,15 +180,8 @@ export function TeamEditor({ initialTeam }: { initialTeam: Array<CmsTeamMember> 
         ) : (
           <ul className="ad-cms-list">
             {members.map((member, index) => (
-              <li key={member.id} className="ad-cms-row">
-                <ReorderButtons
-                  index={index}
-                  total={members.length}
-                  disabled={reordering}
-                  label={member.name}
-                  onMoveUp={() => moveMember(index, index - 1)}
-                  onMoveDown={() => moveMember(index, index + 1)}
-                />
+              <li key={member.id} className="ad-cms-row" {...drag.rowProps(index)}>
+                <DragHandle {...drag.handleProps(index, members.length, member.name)} />
                 <div className="ad-portrait-thumb">
                   <img
                     src={member.photoUrl}

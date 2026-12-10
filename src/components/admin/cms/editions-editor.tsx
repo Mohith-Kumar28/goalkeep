@@ -17,10 +17,11 @@ import {
   CmsToggle,
   FieldError,
   FormError,
-  ReorderButtons,
+  DragHandle,
   StatusNotice,
   arrayMove,
   slugifyText,
+  useDragReorder,
 } from "./ui"
 
 type EditionDraft = {
@@ -160,6 +161,8 @@ export function EditionsEditor({
     }
   }
 
+  const drag = useDragReorder((from, to) => void moveEdition(from, to))
+
   async function moveEdition(from: number, to: number) {
     if (reordering) return
     const prev = editions
@@ -234,15 +237,8 @@ export function EditionsEditor({
         ) : (
           <ul className="ad-cms-list">
             {editions.map((edition, index) => (
-              <li key={edition.id} className="ad-cms-row">
-                <ReorderButtons
-                  index={index}
-                  total={editions.length}
-                  disabled={reordering}
-                  label={edition.month}
-                  onMoveUp={() => moveEdition(index, index - 1)}
-                  onMoveDown={() => moveEdition(index, index + 1)}
-                />
+              <li key={edition.id} className="ad-cms-row" {...drag.rowProps(index)}>
+                <DragHandle {...drag.handleProps(index, editions.length, edition.month)} />
                 <div className="ad-landscape-thumb">
                   <img src={edition.coverUrl} alt="" loading="lazy" />
                 </div>

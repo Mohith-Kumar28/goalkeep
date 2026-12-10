@@ -15,9 +15,10 @@ import {
   CmsToggle,
   FieldError,
   FormError,
-  ReorderButtons,
+  DragHandle,
   StatusNotice,
   arrayMove,
+  useDragReorder,
 } from "./ui"
 
 type FilterKind = "all" | PartnerKind
@@ -124,9 +125,10 @@ export function PartnersEditor({ initialPartners }: { initialPartners: Array<Cms
     }
   }
 
-  async function moveVisibleItem(filteredIndex: number, direction: -1 | 1) {
+  const drag = useDragReorder((from, to) => void moveVisibleItem(from, to), query.trim().length > 0)
+
+  async function moveVisibleItem(filteredIndex: number, targetFilteredIndex: number) {
     if (reordering || query.trim()) return
-    const targetFilteredIndex = filteredIndex + direction
     if (targetFilteredIndex < 0 || targetFilteredIndex >= filtered.length) return
 
     const fromId = filtered[filteredIndex].id
@@ -251,15 +253,8 @@ export function PartnersEditor({ initialPartners }: { initialPartners: Array<Cms
         ) : (
           <ul className="ad-cms-list">
             {filtered.map((partner, index) => (
-              <li key={partner.id} className="ad-cms-row">
-                <ReorderButtons
-                  index={index}
-                  total={filtered.length}
-                  disabled={reordering || searching}
-                  label={partner.name}
-                  onMoveUp={() => moveVisibleItem(index, -1)}
-                  onMoveDown={() => moveVisibleItem(index, 1)}
-                />
+              <li key={partner.id} className="ad-cms-row" {...drag.rowProps(index)}>
+                <DragHandle {...drag.handleProps(index, filtered.length, partner.name)} />
                 <div className="ad-partner-thumb">
                   <img src={partner.logoUrl} alt="" loading="lazy" />
                 </div>

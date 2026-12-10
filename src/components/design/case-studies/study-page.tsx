@@ -1,6 +1,6 @@
 import { ContactBand, DesignPage } from '@/components/design'
 import { contact } from '@/content/homepage'
-import { audiences, caseStudies, sectors } from '@/content/design/case-studies'
+import { audiences, caseStudies, sectorInfo } from '@/content/design/case-studies'
 import type { CaseStudy } from '@/content/design/case-studies'
 import '@/styles/design-case-studies.css'
 import { ArrowIcon, ChevronSideIcon } from '../icons'
@@ -98,8 +98,8 @@ function StudyHeader({ study }: { study: CaseStudy }) {
           <div>
             <p style={{ margin: '0 0 14px', display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {study.sectorTags.map((id) => (
-                <span key={id} className="dc-cs-tag" style={{ background: tones[sectors[id].tone].bg, color: tones[sectors[id].tone].ink }}>
-                  {sectors[id].label}
+                <span key={id} className="dc-cs-tag" style={{ background: tones[sectorInfo(id).tone].bg, color: tones[sectorInfo(id).tone].ink }}>
+                  {sectorInfo(id).label}
                 </span>
               ))}
               <span className="dc-cs-tag" style={{ background: '#F1F4FA', color: '#2F4D9F' }}>

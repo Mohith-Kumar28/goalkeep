@@ -275,7 +275,6 @@ describe('parseProgramDateInput', () => {
       programName: 'Data Literacy Program',
       cohortLabel: 'January 2027',
       deadlineDate: '2026-12-15',
-      heroBadge: 'Data Literacy Program · next cohort begins January 2027',
       glanceText: 'Begins January 2027. Register your interest now.',
       primaryCtaLabel: 'Register your interest',
       applyUrl: '#contact',
@@ -291,7 +290,6 @@ describe('parseProgramDateInput', () => {
       programName: 'Kickstarter 3.0',
       cohortLabel: 'January 2027',
       deadlineDate: '2026-02-30',
-      heroBadge: 'Badge',
       glanceText: 'Glance',
       primaryCtaLabel: 'Apply',
       applyUrl: 'javascript:alert(1)',
@@ -408,11 +406,17 @@ describe('parseCaseStudyInput', () => {
     }
   })
 
+  it('accepts custom sector tags, folding built-in labels to their code and dropping duplicates', () => {
+    const res = parseCaseStudyInput({ ...validStudy, sectorTags: ['  Climate   action ', 'education', 'climate action', 'edu'] })
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(res.value.sectorTags).toEqual(['Climate action', 'edu'])
+  })
+
   it('reports field-level errors on invalid sectors, outcomes, and image URLs', () => {
     const res = parseCaseStudyInput({
       ...validStudy,
       audience: 'bad',
-      sectorTags: ['invalid'],
+      sectorTags: [],
       steps: [],
       outcomes: {
         lead: 'Lead',

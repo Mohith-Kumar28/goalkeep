@@ -2,16 +2,28 @@ import type { Tone } from '@/components/design/tones'
 
 export type CaseStudySlug = string
 
-export type Sector = 'edu' | 'health' | 'cp' | 'liv' | 'arts'
+/** A built-in code ('edu', 'health', 'cp', 'liv', 'arts') or a custom tag stored as its own label. */
+export type Sector = string
 export type Audience = 'np' | 'fund' | 'eco'
 
 /** Filter chips and tags share these tables, so a label cannot drift between the two. */
-export const sectors: Record<Sector, { label: string; tone: Tone }> = {
+export const sectors: Record<string, { label: string; tone: Tone }> = {
   edu: { label: 'Education', tone: 'gold' },
   health: { label: 'Health', tone: 'teal' },
   cp: { label: 'Child protection', tone: 'coral' },
   liv: { label: 'Livelihoods', tone: 'blue' },
   arts: { label: 'Arts', tone: 'teal' },
+}
+
+const CUSTOM_TONES: ReadonlyArray<Tone> = ['blue', 'teal', 'gold', 'coral']
+
+/** Label and tone for any tag; a custom tag gets a stable tone from its text. */
+export function sectorInfo(tag: Sector): { label: string; tone: Tone } {
+  const builtIn = Object.hasOwn(sectors, tag) ? sectors[tag] : undefined
+  if (builtIn) return builtIn
+  let hash = 0
+  for (const ch of tag.toLowerCase()) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return { label: tag, tone: CUSTOM_TONES[hash % CUSTOM_TONES.length] }
 }
 
 export const audiences: Record<Audience, { chip: string; tag: string }> = {
@@ -656,7 +668,7 @@ export const audienceFilters: Array<Filter<Audience>> = [
   { id: 'fund', label: audiences.fund.chip, tone: 'blue' },
   { id: 'eco', label: audiences.eco.chip, tone: 'teal' },
 ]
-export const sectorFilters: Array<Filter<Sector>> = [
+const builtInSectorFilters: Array<Filter<Sector>> = [
   { id: 'all', label: 'All', tone: 'blue' },
   { id: 'edu', label: sectors.edu.label, tone: 'gold' },
   { id: 'health', label: sectors.health.label, tone: 'teal' },
@@ -664,5 +676,11 @@ export const sectorFilters: Array<Filter<Sector>> = [
   { id: 'liv', label: sectors.liv.label, tone: 'blue' },
   { id: 'arts', label: sectors.arts.label, tone: 'teal' },
 ]
+
+/** The built-in chips, then any custom tag the given studies use. */
+export function sectorFilters(studies: ReadonlyArray<CaseStudy>): Array<Filter<Sector>> {
+  const custom = [...new Set(studies.flatMap((study) => study.sectorTags))].filter((tag) => !Object.hasOwn(sectors, tag))
+  return [...builtInSectorFilters, ...custom.map((tag) => ({ id: tag, ...sectorInfo(tag) }))]
+}
 
 export const quizHref = '/resources/data-quiz'

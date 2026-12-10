@@ -8,7 +8,7 @@ import {
 } from "@/server/cms/admin-api"
 import type { CmsBlogPost, CmsSiteSettings } from "@/server/cms/types"
 import { ConfirmDelete } from "../confirm-delete"
-import { CmsToggle, FormError, ReorderButtons, StatusNotice, arrayMove } from "./ui"
+import { CmsToggle, FormError, DragHandle, StatusNotice, arrayMove, useDragReorder } from "./ui"
 
 export function BlogPostsList({
   initialPosts,
@@ -51,6 +51,8 @@ export function BlogPostsList({
       setSavingSettings(false)
     }
   }
+
+  const drag = useDragReorder((from, to) => void movePost(from, to))
 
   async function movePost(from: number, to: number) {
     if (reordering) return
@@ -141,15 +143,8 @@ export function BlogPostsList({
         ) : (
           <ul className="ad-cms-list">
             {posts.map((post, index) => (
-              <li key={post.id} className="ad-cms-row">
-                <ReorderButtons
-                  index={index}
-                  total={posts.length}
-                  disabled={reordering}
-                  label={post.title}
-                  onMoveUp={() => movePost(index, index - 1)}
-                  onMoveDown={() => movePost(index, index + 1)}
-                />
+              <li key={post.id} className="ad-cms-row" {...drag.rowProps(index)}>
+                <DragHandle {...drag.handleProps(index, posts.length, post.title)} />
                 <div className="ad-landscape-thumb">
                   <img
                     src={post.hero.src}

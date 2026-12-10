@@ -3,6 +3,7 @@ import { CalendarClock, Check, ExternalLink, X } from "lucide-react"
 import { useState } from "react"
 import type { FormEvent } from "react"
 import { adminSaveProgramDate } from "@/server/cms/admin-api"
+import { programBadge } from "@/server/cms/types"
 import type { CmsProgramDate } from "@/server/cms/types"
 import { CmsToggle, FieldError, FormError, StatusNotice } from "./ui"
 
@@ -84,7 +85,6 @@ function ProgramDateCard({
           programName: draft.programName,
           cohortLabel: draft.cohortLabel,
           deadlineDate: draft.deadlineDate,
-          heroBadge: draft.heroBadge,
           glanceText: draft.glanceText,
           primaryCtaLabel: draft.primaryCtaLabel,
           applyUrl: draft.applyUrl,
@@ -134,8 +134,9 @@ function ProgramDateCard({
           <span className="ad-label">Hero badge preview</span>
           <div className="ad-preview-badge" data-open={draft.applicationsOpen ? "true" : "false"}>
             <span className="ad-preview-badge-dot" aria-hidden />
-            <span>{draft.heroBadge || "Enter hero badge text…"}</span>
+            <span>{programBadge(draft)}</span>
           </div>
+          <span className="ad-hint">Built from the program name and cohort label below.</span>
         </div>
 
         <CmsToggle
@@ -213,23 +214,6 @@ function ProgramDateCard({
                 : "Optional YYYY-MM-DD date if this cohort has a fixed closing deadline."}
             </span>
             <FieldError message={errors.deadlineDate} />
-          </div>
-
-          <div className="ad-field">
-            <label className="ad-label" htmlFor={`badge-${program.programKey}`}>
-              Hero badge text
-            </label>
-            <input
-              id={`badge-${program.programKey}`}
-              type="text"
-              className="ad-input"
-              value={draft.heroBadge}
-              maxLength={180}
-              placeholder="Applications open for Cohort 3 · January 2027"
-              aria-invalid={Boolean(errors.heroBadge)}
-              onChange={(e) => setDraft((prev) => ({ ...prev, heroBadge: e.target.value }))}
-            />
-            <FieldError message={errors.heroBadge} />
           </div>
         </div>
 

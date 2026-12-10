@@ -1,7 +1,7 @@
 import { ArrowIcon } from '../icons'
 import { SiteLink } from '../site-link'
 import { tones } from '../tones'
-import { audiences, caseStudyHref, sectors } from '@/content/design/case-studies'
+import { audiences, caseStudyHref, sectorInfo } from '@/content/design/case-studies'
 import type { CaseStudy } from '@/content/design/case-studies'
 
 export function StudyCard({ study, wide = false }: { study: CaseStudy; wide?: boolean }) {
@@ -20,8 +20,8 @@ export function StudyCard({ study, wide = false }: { study: CaseStudy; wide?: bo
       <div className="dc-cs-card-body">
         <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {study.sectorTags.map((id) => (
-            <span key={id} className="dc-cs-tag" style={{ background: tones[sectors[id].tone].bg, color: tones[sectors[id].tone].ink }}>
-              {sectors[id].label}
+            <span key={id} className="dc-cs-tag" style={{ background: tones[sectorInfo(id).tone].bg, color: tones[sectorInfo(id).tone].ink }}>
+              {sectorInfo(id).label}
             </span>
           ))}
           <span className="dc-cs-tag" style={{ background: '#F1F4FA', color: '#2F4D9F' }}>

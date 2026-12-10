@@ -10,6 +10,7 @@ import type {
   Sector,
   Testimonial,
 } from '@/content/design/case-studies'
+import { sectors } from '@/content/design/case-studies'
 import type {
   CmsBannerItemInput,
   CmsBlogPostInput,
@@ -25,7 +26,6 @@ import type {
 
 const TONES: ReadonlySet<string> = new Set(['gold', 'blue', 'teal', 'coral'])
 const OUTCOME_TONES: ReadonlySet<string> = new Set(['gold', 'blue', 'teal'])
-const SECTORS: ReadonlySet<string> = new Set(['edu', 'health', 'cp', 'liv', 'arts'])
 const AUDIENCES: ReadonlySet<string> = new Set(['np', 'fund', 'eco'])
 const PARTNER_KINDS: ReadonlySet<string> = new Set(['org', 'funder'])
 const IMAGE_SIDES: ReadonlySet<string> = new Set(['left', 'right'])
@@ -52,7 +52,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isTone = (value: unknown): value is Tone => typeof value === 'string' && TONES.has(value)
 const isOutcomeTone = (value: unknown): value is Exclude<Tone, 'coral'> =>
   typeof value === 'string' && OUTCOME_TONES.has(value)
-const isSector = (value: unknown): value is Sector => typeof value === 'string' && SECTORS.has(value)
 const isAudience = (value: unknown): value is Audience =>
   typeof value === 'string' && AUDIENCES.has(value)
 const isPartnerKind = (value: unknown): value is PartnerKind =>
@@ -390,7 +389,6 @@ export function parseProgramDateInput(raw: unknown): ParseResult<CmsProgramDateI
     errors.deadlineDate = 'Use YYYY-MM-DD format for the deadline date.'
   }
 
-  const heroBadge = requireText(raw.heroBadge, 'heroBadge', 'Hero badge', 180, errors)
   const glanceText = requireText(raw.glanceText, 'glanceText', 'At-a-glance text', 240, errors)
   const primaryCtaLabel = requireText(
     raw.primaryCtaLabel,
@@ -414,7 +412,6 @@ export function parseProgramDateInput(raw: unknown): ParseResult<CmsProgramDateI
       programName,
       cohortLabel,
       deadlineDate,
-      heroBadge,
       glanceText,
       primaryCtaLabel,
       applyUrl,
@@ -564,12 +561,18 @@ export function parseCaseStudyInput(raw: unknown): ParseResult<CmsCaseStudyInput
 
   const rawTags = Array.isArray(raw.sectorTags) ? raw.sectorTags : []
   const sectorTags: Array<Sector> = []
-  for (const tag of rawTags) {
-    if (isSector(tag)) {
-      if (!sectorTags.includes(tag)) sectorTags.push(tag)
-    } else {
-      errors.sectorTags = 'Sector tags must be valid sector codes.'
+  for (const entry of rawTags) {
+    const text = typeof entry === 'string' ? entry.trim().replace(/\s+/g, ' ') : ''
+    if (!text || text.length > 40) {
+      errors.sectorTags = 'Each sector tag needs 1 to 40 characters.'
+      continue
     }
+    // A typed built-in label ("education") collapses to its code, so filters never split.
+    const builtIn = Object.entries(sectors).find(
+      ([code, { label }]) => code === text || label.toLowerCase() === text.toLowerCase(),
+    )
+    const tag = builtIn ? builtIn[0] : text
+    if (!sectorTags.some((existing) => existing.toLowerCase() === tag.toLowerCase())) sectorTags.push(tag)
   }
   if (sectorTags.length === 0) {
     errors.sectorTags = 'Select at least one sector tag.'

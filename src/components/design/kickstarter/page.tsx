@@ -9,6 +9,7 @@ import {
   ctaClass,
 } from '@/components/design'
 import { kickstarter } from '@/content/design/kickstarter'
+import { programBadge } from '@/server/cms/types'
 import type { CmsProgramDate } from '@/server/cms/types'
 import '@/styles/design-kickstarter.css'
 import '@/styles/design-programs.css'
@@ -22,7 +23,7 @@ import { WhyBand } from './why-band'
 
 export function KickstarterPage({ dates }: { dates?: CmsProgramDate } = {}) {
   const { hero } = kickstarter
-  const badgeText = dates?.heroBadge || hero.badge
+  const badgeText = dates ? programBadge(dates) : hero.badge
   const primaryLabel = dates?.primaryCtaLabel || hero.primary
   const applyUrl = dates?.applyUrl || kickstarter.applyUrl
   const contactCtas = kickstarter.contact.ctas.map((cta, index) =>

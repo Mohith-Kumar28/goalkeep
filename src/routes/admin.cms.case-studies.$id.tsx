@@ -1,15 +1,16 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router"
 import { CaseStudyEditor } from "@/components/admin/cms/case-study-editor"
-import { adminGetCaseStudy } from "@/server/cms/admin-api"
+import { adminGetCaseStudy, adminListCaseStudies } from "@/server/cms/admin-api"
 
 export const Route = createFileRoute("/admin/cms/case-studies/$id")({
   loader: async ({ params }) => {
-    if (params.id === "new") return null
+    const knownTags = [...new Set((await adminListCaseStudies()).flatMap((s) => s.sectorTags))]
+    if (params.id === "new") return { study: null, knownTags }
     const id = Number(params.id)
     if (!Number.isInteger(id) || id < 1) throw notFound()
     const study = await adminGetCaseStudy({ data: { id } })
     if (!study) throw notFound()
-    return study
+    return { study, knownTags }
   },
   head: ({ params }) => ({
     meta: [
@@ -32,6 +33,6 @@ export const Route = createFileRoute("/admin/cms/case-studies/$id")({
 
 function CaseStudyEditPage() {
   const { id } = Route.useParams()
-  const study = Route.useLoaderData()
-  return <CaseStudyEditor key={id} initialStudy={study} />
+  const { study, knownTags } = Route.useLoaderData()
+  return <CaseStudyEditor key={id} initialStudy={study} knownTags={knownTags} />
 }

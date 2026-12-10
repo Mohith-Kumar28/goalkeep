@@ -1,16 +1,16 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router"
 import { BlogPostEditor } from "@/components/admin/cms/blog-editor"
-import { adminGetBlogPost, adminListTeam } from "@/server/cms/admin-api"
+import { adminGetBlogPost, adminListRelatedOptions, adminListTeam } from "@/server/cms/admin-api"
 
 export const Route = createFileRoute("/admin/cms/blog/$id")({
   loader: async ({ params }) => {
-    const team = await adminListTeam()
-    if (params.id === "new") return { post: null, team }
+    const [team, relatedOptions] = await Promise.all([adminListTeam(), adminListRelatedOptions()])
+    if (params.id === "new") return { post: null, team, relatedOptions }
     const id = Number(params.id)
     if (!Number.isInteger(id) || id < 1) throw notFound()
     const post = await adminGetBlogPost({ data: { id } })
     if (!post) throw notFound()
-    return { post, team }
+    return { post, team, relatedOptions }
   },
   head: ({ params }) => ({
     meta: [
@@ -33,6 +33,6 @@ export const Route = createFileRoute("/admin/cms/blog/$id")({
 
 function BlogEditPage() {
   const { id } = Route.useParams()
-  const { post, team } = Route.useLoaderData()
-  return <BlogPostEditor key={id} initialPost={post} team={team} />
+  const { post, team, relatedOptions } = Route.useLoaderData()
+  return <BlogPostEditor key={id} initialPost={post} team={team} relatedOptions={relatedOptions} />
 }

@@ -7,6 +7,7 @@ import { literacyContent } from '@/content/design/literacy'
 import { newsletter } from '@/content/design/newsletter'
 import { partners } from '@/content/partners'
 import { banner } from '@/content/site'
+import { programBadge } from './types'
 import type { CmsProgramDate } from './types'
 
 export const DEFAULT_PROGRAM_DATES: ReadonlyArray<Omit<CmsProgramDate, 'id' | 'updatedAt'>> = [
@@ -15,7 +16,6 @@ export const DEFAULT_PROGRAM_DATES: ReadonlyArray<Omit<CmsProgramDate, 'id' | 'u
     programName: 'Kickstarter 3.0',
     cohortLabel: 'January 2027',
     deadlineDate: '',
-    heroBadge: kickstarter.hero.badge,
     glanceText:
       kickstarter.glance.find((item) => item.id === 'cohort')?.text ??
       'Begins January 2027. Applications are now open!',
@@ -28,7 +28,6 @@ export const DEFAULT_PROGRAM_DATES: ReadonlyArray<Omit<CmsProgramDate, 'id' | 'u
     programName: 'Data Literacy Program',
     cohortLabel: 'January 2027',
     deadlineDate: '',
-    heroBadge: literacyContent.hero.badge,
     glanceText:
       literacyContent.glance.find((item) => item.icon === 'calendar')?.body ??
       'Begins January 2027. Register your interest now.',
@@ -118,7 +117,7 @@ export async function ensureCmsSeeded(db: D1Database): Promise<void> {
           date.programName,
           date.cohortLabel,
           date.deadlineDate,
-          date.heroBadge,
+          programBadge(date),
           date.glanceText,
           date.primaryCtaLabel,
           date.applyUrl,

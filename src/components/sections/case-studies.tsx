@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { caseStudies, caseStudySection } from '@/content/homepage'
-import { caseStudies as studyPages, caseStudyHref, sectors } from '@/content/design/case-studies'
+import { caseStudies as studyPages, caseStudyHref, sectorInfo } from '@/content/design/case-studies'
 import type { CaseStudy as Study } from '@/content/design/case-studies'
 import { tones } from '@/components/design/tones'
 import { cn } from '@/lib/utils'
@@ -126,9 +126,9 @@ function Byline({ study, size = 'sm' }: { study: Study; size?: 'sm' | 'lg' }) {
           <span
             key={id}
             className="chip text-[length:var(--fs-xs)] text-[var(--gk-ink)]"
-            style={{ background: tones[sectors[id].tone].bg }}
+            style={{ background: tones[sectorInfo(id).tone].bg }}
           >
-            {sectors[id].label}
+            {sectorInfo(id).label}
           </span>
         ))}
       </div>

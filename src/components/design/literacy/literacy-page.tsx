@@ -1,5 +1,6 @@
 import { ArrowIcon, ContactBand, Cta, DesignHero, DesignPage, ExploreMore, ctaClass } from '@/components/design'
 import { literacyContent } from '@/content/design/literacy'
+import { programBadge } from '@/server/cms/types'
 import type { CmsProgramDate } from '@/server/cms/types'
 import '@/styles/design-literacy.css'
 import '@/styles/design-programs.css'
@@ -23,7 +24,7 @@ export function LiteracyPage({
   dates?: CmsProgramDate
   kickstarterName?: string
 } = {}) {
-  const badgeText = dates?.heroBadge || hero.badge
+  const badgeText = dates ? programBadge(dates) : hero.badge
   const primaryLabel = dates?.primaryCtaLabel || hero.primary
   const externalApplyUrl =
     dates?.applyUrl && /^https?:\/\//i.test(dates.applyUrl) ? dates.applyUrl : null

@@ -2,7 +2,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router"
 import { Check, ChevronRight, Copy, ExternalLink, Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { audiences, sectors } from "@/content/design/case-studies"
+import { audiences, sectorInfo, sectors } from "@/content/design/case-studies"
 import type {
   ApproachStep,
   Audience,
@@ -23,14 +23,14 @@ import {
   FieldError,
   FormError,
   OUTCOME_TONE_OPTIONS,
-  ReorderButtons,
+  DragHandle,
   StatusNotice,
   arrayMove,
   slugifyText,
+  useDragReorder,
 } from "./ui"
 
 const SERVICE_PRESETS = [...contact.serviceOptions, "Kickstarter Program"]
-const SECTOR_KEYS: ReadonlyArray<Sector> = ["edu", "health", "cp", "liv", "arts"]
 const AUDIENCE_KEYS: ReadonlyArray<Audience> = ["np", "fund", "eco"]
 
 function createEmptyCaseStudy(): CmsCaseStudyInput {
@@ -116,7 +116,14 @@ function studyToDraft(study: CmsCaseStudy): CmsCaseStudyInput {
   }
 }
 
-export function CaseStudyEditor({ initialStudy }: { initialStudy: CmsCaseStudy | null }) {
+export function CaseStudyEditor({
+  initialStudy,
+  knownTags,
+}: {
+  initialStudy: CmsCaseStudy | null
+  /** Every tag other case studies use, so the team reuses a custom tag instead of retyping it. */
+  knownTags: ReadonlyArray<Sector>
+}) {
   const router = useRouter()
   const navNotice = useRouterState({ select: (s) => (s.location.state as { notice?: string }).notice })
   const isNew = initialStudy === null
@@ -135,6 +142,36 @@ export function CaseStudyEditor({ initialStudy }: { initialStudy: CmsCaseStudy |
   const [deleting, setDeleting] = useState(false)
 
   const errorCount = Object.keys(errors).filter((k) => k !== "_form").length
+
+  const paragraphsDrag = useDragReorder((from, to) =>
+    setDraft((prev) => ({ ...prev, background: { ...prev.background, paragraphs: arrayMove(prev.background.paragraphs, from, to) } })),
+  )
+  const pointsDrag = useDragReorder((from, to) =>
+    setDraft((prev) => ({ ...prev, background: { ...prev.background, points: arrayMove(prev.background.points, from, to) } })),
+  )
+  const stepsDrag = useDragReorder((from, to) =>
+    setDraft((prev) => ({ ...prev, steps: arrayMove(prev.steps, from, to) })),
+  )
+  const cardsDrag = useDragReorder((from, to) =>
+    setDraft((prev) => ({ ...prev, outcomes: { ...prev.outcomes, cards: arrayMove(prev.outcomes.cards, from, to) } })),
+  )
+  const reinforcedDrag = useDragReorder((from, to) =>
+    setDraft((prev) => ({ ...prev, reinforced: arrayMove(prev.reinforced, from, to) })),
+  )
+
+  const [newTag, setNewTag] = useState("")
+  const tagChoices = [...new Set([...Object.keys(sectors), ...knownTags, ...draft.sectorTags])]
+
+  function addTag() {
+    const text = newTag.trim().replace(/\s+/g, " ")
+    if (!text) return
+    const existing = tagChoices.find(
+      (tag) => tag.toLowerCase() === text.toLowerCase() || sectorInfo(tag).label.toLowerCase() === text.toLowerCase(),
+    )
+    const tag = existing ?? text
+    setDraft((prev) => (prev.sectorTags.includes(tag) ? prev : { ...prev, sectorTags: [...prev.sectorTags, tag] }))
+    setNewTag("")
+  }
 
   function toggleSector(sector: Sector) {
     setDraft((prev) => {
@@ -410,22 +447,44 @@ export function CaseStudyEditor({ initialStudy }: { initialStudy: CmsCaseStudy |
             <div className="ad-field">
               <span className="ad-label">Sector tags</span>
               <div className="ad-pill-row">
-                {SECTOR_KEYS.map((sector) => {
+                {tagChoices.map((sector) => {
                   const active = draft.sectorTags.includes(sector)
                   return (
                     <button
                       key={sector}
                       type="button"
                       className="ad-pill-btn ad-tone-pill"
-                      data-tone={sectors[sector].tone}
+                      data-tone={sectorInfo(sector).tone}
                       data-active={active ? "true" : undefined}
+                      aria-pressed={active}
                       onClick={() => toggleSector(sector)}
                     >
-                      {sectors[sector].label}
+                      {sectorInfo(sector).label}
                     </button>
                   )
                 })}
               </div>
+              <div className="ad-inline-input">
+                <input
+                  type="text"
+                  className="ad-input"
+                  value={newTag}
+                  maxLength={40}
+                  placeholder="Add a new tag, e.g. Climate"
+                  aria-label="New sector tag"
+                  onChange={(e) => setNewTag(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return
+                    e.preventDefault()
+                    addTag()
+                  }}
+                />
+                <button type="button" className="dc-btn ad-btn-quiet ad-btn-sm" onClick={addTag} disabled={!newTag.trim()}>
+                  <Plus aria-hidden />
+                  Add tag
+                </button>
+              </div>
+              <span className="ad-hint">New tags also appear as a filter on the case studies page.</span>
               <FieldError message={errors.sectorTags} />
             </div>
 
@@ -841,30 +900,8 @@ export function CaseStudyEditor({ initialStudy }: { initialStudy: CmsCaseStudy |
               </div>
               <FieldError message={errors["background.paragraphs"]} />
               {draft.background.paragraphs.map((paragraph, index) => (
-                <div key={index} className="ad-repeater-row">
-                  <ReorderButtons
-                    index={index}
-                    total={draft.background.paragraphs.length}
-                    label="paragraph"
-                    onMoveUp={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        background: {
-                          ...prev.background,
-                          paragraphs: arrayMove(prev.background.paragraphs, index, index - 1),
-                        },
-                      }))
-                    }
-                    onMoveDown={() =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        background: {
-                          ...prev.background,
-                          paragraphs: arrayMove(prev.background.paragraphs, index, index + 1),
-                        },
-                      }))
-                    }
-                  />
+                <div key={index} className="ad-repeater-row" {...paragraphsDrag.rowProps(index)}>
+                  <DragHandle {...paragraphsDrag.handleProps(index, draft.background.paragraphs.length, "paragraph")} />
                   <textarea
                     className="ad-textarea ad-textarea-sm"
                     rows={3}
@@ -924,33 +961,11 @@ export function CaseStudyEditor({ initialStudy }: { initialStudy: CmsCaseStudy |
                 </button>
               </div>
               {draft.background.points.map((point: Bullet, index) => (
-                <div key={index} className="ad-repeater-card">
+                <div key={index} className="ad-repeater-card" {...pointsDrag.rowProps(index)}>
                   <div className="ad-repeater-card-head">
                     <span className="ad-label">Bullet #{index + 1}</span>
                     <div className="ad-actions">
-                      <ReorderButtons
-                        index={index}
-                        total={draft.background.points.length}
-                        label="bullet"
-                        onMoveUp={() =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            background: {
-                              ...prev.background,
-                              points: arrayMove(prev.background.points, index, index - 1),
-                            },
-                          }))
-                        }
-                        onMoveDown={() =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            background: {
-                              ...prev.background,
-                              points: arrayMove(prev.background.points, index, index + 1),
-                            },
-                          }))
-                        }
-                      />
+                      <DragHandle {...pointsDrag.handleProps(index, draft.background.points.length, "bullet")} />
                       <button
                         type="button"
                         className="ad-icon-btn ad-icon-danger"
@@ -1046,21 +1061,11 @@ export function CaseStudyEditor({ initialStudy }: { initialStudy: CmsCaseStudy |
           <div className="ad-form-fields">
             <FieldError message={errors.steps} />
             {draft.steps.map((step, index) => (
-              <div key={index} className="ad-repeater-card">
+              <div key={index} className="ad-repeater-card" {...stepsDrag.rowProps(index)}>
                 <div className="ad-repeater-card-head">
                   <strong>Step {index + 1}</strong>
                   <div className="ad-actions">
-                    <ReorderButtons
-                      index={index}
-                      total={draft.steps.length}
-                      label={`step ${index + 1}`}
-                      onMoveUp={() =>
-                        setDraft((prev) => ({ ...prev, steps: arrayMove(prev.steps, index, index - 1) }))
-                      }
-                      onMoveDown={() =>
-                        setDraft((prev) => ({ ...prev, steps: arrayMove(prev.steps, index, index + 1) }))
-                      }
-                    />
+                    <DragHandle {...stepsDrag.handleProps(index, draft.steps.length, `step ${index + 1}`)} />
                     <button
                       type="button"
                       className="ad-icon-btn ad-icon-danger"
@@ -1260,33 +1265,11 @@ export function CaseStudyEditor({ initialStudy }: { initialStudy: CmsCaseStudy |
             <FieldError message={errors["outcomes.cards"]} />
 
             {draft.outcomes.cards.map((card, index) => (
-              <div key={index} className="ad-repeater-card">
+              <div key={index} className="ad-repeater-card" {...cardsDrag.rowProps(index)}>
                 <div className="ad-repeater-card-head">
                   <strong>Outcome card {index + 1}</strong>
                   <div className="ad-actions">
-                    <ReorderButtons
-                      index={index}
-                      total={draft.outcomes.cards.length}
-                      label={`outcome card ${index + 1}`}
-                      onMoveUp={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          outcomes: {
-                            ...prev.outcomes,
-                            cards: arrayMove(prev.outcomes.cards, index, index - 1),
-                          },
-                        }))
-                      }
-                      onMoveDown={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          outcomes: {
-                            ...prev.outcomes,
-                            cards: arrayMove(prev.outcomes.cards, index, index + 1),
-                          },
-                        }))
-                      }
-                    />
+                    <DragHandle {...cardsDrag.handleProps(index, draft.outcomes.cards.length, `outcome card ${index + 1}`)} />
                     <button
                       type="button"
                       className="ad-icon-btn ad-icon-danger"
@@ -1405,18 +1388,8 @@ export function CaseStudyEditor({ initialStudy }: { initialStudy: CmsCaseStudy |
           <div className="ad-form-fields">
             <FieldError message={errors.reinforced} />
             {draft.reinforced.map((text, index) => (
-              <div key={index} className="ad-repeater-row">
-                <ReorderButtons
-                  index={index}
-                  total={draft.reinforced.length}
-                  label="takeaway"
-                  onMoveUp={() =>
-                    setDraft((prev) => ({ ...prev, reinforced: arrayMove(prev.reinforced, index, index - 1) }))
-                  }
-                  onMoveDown={() =>
-                    setDraft((prev) => ({ ...prev, reinforced: arrayMove(prev.reinforced, index, index + 1) }))
-                  }
-                />
+              <div key={index} className="ad-repeater-row" {...reinforcedDrag.rowProps(index)}>
+                <DragHandle {...reinforcedDrag.handleProps(index, draft.reinforced.length, "takeaway")} />
                 <textarea
                   className="ad-textarea ad-textarea-sm"
                   rows={3}

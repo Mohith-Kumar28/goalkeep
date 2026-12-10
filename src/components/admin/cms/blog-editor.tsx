@@ -5,6 +5,7 @@ import type { FormEvent } from "react"
 import type { Tone } from "@/components/design/tones"
 import type { ArticleBlock, RelatedPost } from "@/content/design/blog"
 import { adminDeleteBlogPost, adminSaveBlogPost } from "@/server/cms/admin-api"
+import { blogPostHref } from "@/server/cms/related"
 import type { CmsBlogPost, CmsBlogPostInput, CmsTeamMember } from "@/server/cms/types"
 import { ConfirmDelete } from "../confirm-delete"
 import { ImageField } from "./image-field"
@@ -14,11 +15,12 @@ import {
   FOCAL_PRESETS,
   FieldError,
   FormError,
-  ReorderButtons,
+  DragHandle,
   StatusNotice,
   TONE_OPTIONS,
   arrayMove,
   slugifyText,
+  useDragReorder,
 } from "./ui"
 
 type BlockType = ArticleBlock["type"]
@@ -133,9 +135,12 @@ function postToDraft(post: CmsBlogPost): CmsBlogPostInput {
 export function BlogPostEditor({
   initialPost,
   team,
+  relatedOptions,
 }: {
   initialPost: CmsBlogPost | null
   team: Array<CmsTeamMember>
+  /** Posts and case studies this post can link to, as ready-made cards. */
+  relatedOptions: Array<RelatedPost & { href: string; draft: boolean }>
 }) {
   const router = useRouter()
   const navNotice = useRouterState({ select: (s) => (s.location.state as { notice?: string }).notice })
@@ -152,6 +157,17 @@ export function BlogPostEditor({
   const [deleting, setDeleting] = useState(false)
 
   const errorCount = Object.keys(errors).filter((k) => k !== "_form").length
+  const pickable = relatedOptions.filter(
+    (option) =>
+      option.href !== blogPostHref(draft.slug) && !draft.related.some((item) => item.href === option.href),
+  )
+
+  const bodyDrag = useDragReorder((from, to) =>
+    setDraft((prev) => ({ ...prev, body: arrayMove(prev.body, from, to) })),
+  )
+  const relatedDrag = useDragReorder((from, to) =>
+    setDraft((prev) => ({ ...prev, related: arrayMove(prev.related, from, to) })),
+  )
 
   function updateBlock(index: number, nextBlock: ArticleBlock) {
     setDraft((prev) => ({
@@ -164,13 +180,6 @@ export function BlogPostEditor({
     setDraft((prev) => ({
       ...prev,
       body: [...prev.body, createEmptyBlock(type)],
-    }))
-  }
-
-  function updateRelated(index: number, updater: (item: RelatedPost) => RelatedPost) {
-    setDraft((prev) => ({
-      ...prev,
-      related: prev.related.map((item, i) => (i === index ? updater(item) : item)),
     }))
   }
 
@@ -678,7 +687,7 @@ export function BlogPostEditor({
             <FieldError message={errors.body} />
 
             {draft.body.map((block, index) => (
-              <div key={index} className="ad-repeater-card">
+              <div key={index} className="ad-repeater-card" {...bodyDrag.rowProps(index)}>
                 <div className="ad-repeater-card-head">
                   <div className="ad-cms-row-title">
                     <span className="ad-chip" data-tone="blue">
@@ -687,17 +696,7 @@ export function BlogPostEditor({
                     <span className="ad-hint num">Block #{index + 1}</span>
                   </div>
                   <div className="ad-actions">
-                    <ReorderButtons
-                      index={index}
-                      total={draft.body.length}
-                      label={`block ${index + 1}`}
-                      onMoveUp={() =>
-                        setDraft((prev) => ({ ...prev, body: arrayMove(prev.body, index, index - 1) }))
-                      }
-                      onMoveDown={() =>
-                        setDraft((prev) => ({ ...prev, body: arrayMove(prev.body, index, index + 1) }))
-                      }
-                    />
+                    <DragHandle {...bodyDrag.handleProps(index, draft.body.length, `block ${index + 1}`)} />
                     <button
                       type="button"
                       className="ad-icon-btn ad-icon-danger"
@@ -747,180 +746,79 @@ export function BlogPostEditor({
         <section className="ad-card" aria-labelledby="blog-related">
           <div className="ad-card-head">
             <h2 id="blog-related">5. Related posts (optional)</h2>
-            <button
-              type="button"
-              className="dc-btn ad-btn-quiet ad-btn-sm"
-              onClick={() =>
-                setDraft((prev) => ({
-                  ...prev,
-                  related: [
-                    ...prev.related,
-                    {
-                      title: "",
-                      tag: { label: "Field note", tone: "blue" },
-                      readTime: "5 min read",
-                      photo: { src: "", alt: "" },
-                    },
-                  ],
-                }))
-              }
-            >
-              <Plus aria-hidden />
-              Add related post
-            </button>
           </div>
           <div className="ad-form-fields">
-            {draft.related.length === 0 ? (
-              <p className="ad-hint" style={{ margin: 0 }}>
-                No related post cards configured. Add up to 3 cards to show at the end of this article.
-              </p>
-            ) : (
-              draft.related.map((item, index) => (
-                <div key={index} className="ad-repeater-card">
-                  <div className="ad-repeater-card-head">
-                    <strong>Related post #{index + 1}</strong>
-                    <div className="ad-actions">
-                      <ReorderButtons
-                        index={index}
-                        total={draft.related.length}
-                        label={`related post ${index + 1}`}
-                        onMoveUp={() =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            related: arrayMove(prev.related, index, index - 1),
-                          }))
-                        }
-                        onMoveDown={() =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            related: arrayMove(prev.related, index, index + 1),
-                          }))
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="ad-icon-btn ad-icon-danger"
-                        aria-label={`Remove related post ${index + 1}`}
-                        onClick={() =>
-                          setDraft((prev) => ({
-                            ...prev,
-                            related: prev.related.filter((_, i) => i !== index),
-                          }))
-                        }
-                      >
-                        <Trash2 aria-hidden />
-                      </button>
-                    </div>
+            <div className="ad-field">
+              <label className="ad-label" htmlFor="blog-related-pick">
+                Add a related post
+              </label>
+              <select
+                id="blog-related-pick"
+                className="ad-select"
+                value=""
+                disabled={pickable.length === 0}
+                onChange={(e) => {
+                  const picked = pickable.find((option) => option.href === e.target.value)
+                  if (!picked) return
+                  const { draft: _draft, ...card } = picked
+                  setDraft((prev) => ({ ...prev, related: [...prev.related, card] }))
+                }}
+              >
+                <option value="">{pickable.length === 0 ? "Every post is already added" : "Choose a post or case study…"}</option>
+                {(["Blog posts", "Case studies"] as const).map((group) => (
+                  <optgroup key={group} label={group}>
+                    {pickable
+                      .filter((option) => option.href.startsWith("/case-studies/") === (group === "Case studies"))
+                      .map((option) => (
+                        <option key={option.href} value={option.href}>
+                          {option.title}
+                          {option.draft ? " (draft)" : ""}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+              <span className="ad-hint">
+                Cards show at the end of this article and always use the linked post&rsquo;s current title and image.
+                Drafts appear once they are published. Up to 3 work best.
+              </span>
+            </div>
+
+            {draft.related.map((item, index) => (
+              <div key={item.href ?? index} className="ad-cms-row" {...relatedDrag.rowProps(index)}>
+                <DragHandle {...relatedDrag.handleProps(index, draft.related.length, item.title)} />
+                {item.photo.src && (
+                  <div className="ad-partner-thumb">
+                    <img src={item.photo.src} alt="" loading="lazy" />
                   </div>
-
-                  <div className="ad-grid-2">
-                    <div className="ad-field">
-                      <label className="ad-label">Title</label>
-                      <input
-                        type="text"
-                        className="ad-input"
-                        value={item.title}
-                        aria-invalid={Boolean(errors[`related.${index}.title`])}
-                        onChange={(e) => updateRelated(index, (r) => ({ ...r, title: e.target.value }))}
-                      />
-                      <FieldError message={errors[`related.${index}.title`]} />
-                    </div>
-
-                    <div className="ad-field">
-                      <label className="ad-label">Link URL (optional)</label>
-                      <input
-                        type="text"
-                        className="ad-input"
-                        value={item.href ?? ""}
-                        placeholder="/resources/blog/slug or leave blank if coming soon"
-                        aria-invalid={Boolean(errors[`related.${index}.href`])}
-                        onChange={(e) =>
-                          updateRelated(index, (r) => ({
-                            ...r,
-                            href: e.target.value || undefined,
-                          }))
-                        }
-                      />
-                      <FieldError message={errors[`related.${index}.href`]} />
-                    </div>
+                )}
+                <div className="ad-cms-row-main">
+                  <div className="ad-cms-row-title">
+                    <strong>{item.title}</strong>
+                    <span className="ad-chip" data-tone={item.tag.tone}>
+                      {item.tag.label}
+                    </span>
                   </div>
-
-                  <div className="ad-grid-3">
-                    <div className="ad-field">
-                      <label className="ad-label">Tag label</label>
-                      <input
-                        type="text"
-                        className="ad-input"
-                        value={item.tag.label}
-                        aria-invalid={Boolean(errors[`related.${index}.tag.label`])}
-                        onChange={(e) =>
-                          updateRelated(index, (r) => ({
-                            ...r,
-                            tag: { ...r.tag, label: e.target.value },
-                          }))
-                        }
-                      />
-                      <FieldError message={errors[`related.${index}.tag.label`]} />
-                    </div>
-
-                    <div className="ad-field">
-                      <label className="ad-label">Tag colour</label>
-                      <select
-                        className="ad-select"
-                        value={item.tag.tone}
-                        onChange={(e) =>
-                          updateRelated(index, (r) => ({
-                            ...r,
-                            tag: { ...r.tag, tone: e.target.value as Tone },
-                          }))
-                        }
-                      >
-                        {TONE_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="ad-field">
-                      <label className="ad-label">Read time</label>
-                      <input
-                        type="text"
-                        className="ad-input"
-                        value={item.readTime}
-                        onChange={(e) => updateRelated(index, (r) => ({ ...r, readTime: e.target.value }))}
-                      />
-                    </div>
+                  <div className="ad-cms-row-meta muted">
+                    {item.href ?? "No link"} · {item.readTime}
                   </div>
-
-                  <ImageField
-                    label="Card image"
-                    value={item.photo.src}
-                    onChange={(src) =>
-                      updateRelated(index, (r) => ({ ...r, photo: { ...r.photo, src } }))
-                    }
-                    error={errors[`related.${index}.photo.src`]}
-                    required
-                    aspect="landscape"
-                  />
-
-                  <div className="ad-field">
-                    <label className="ad-label">Card image alt text</label>
-                    <input
-                      type="text"
-                      className="ad-input"
-                      value={item.photo.alt}
-                      aria-invalid={Boolean(errors[`related.${index}.photo.alt`])}
-                      onChange={(e) =>
-                        updateRelated(index, (r) => ({ ...r, photo: { ...r.photo, alt: e.target.value } }))
-                      }
-                    />
-                    <FieldError message={errors[`related.${index}.photo.alt`]} />
-                  </div>
+                  <FieldError message={Object.entries(errors).find(([key]) => key.startsWith(`related.${index}.`))?.[1]} />
                 </div>
-              ))
-            )}
+                <button
+                  type="button"
+                  className="ad-icon-btn ad-icon-danger"
+                  aria-label={`Remove related post ${item.title}`}
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      related: prev.related.filter((_, i) => i !== index),
+                    }))
+                  }
+                >
+                  <Trash2 aria-hidden />
+                </button>
+              </div>
+            ))}
           </div>
         </section>
 

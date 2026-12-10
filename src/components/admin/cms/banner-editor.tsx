@@ -15,9 +15,10 @@ import {
   CmsToggle,
   FieldError,
   FormError,
-  ReorderButtons,
+  DragHandle,
   StatusNotice,
   arrayMove,
+  useDragReorder,
 } from "./ui"
 
 type BannerDraft = {
@@ -133,6 +134,8 @@ export function BannerEditor({
       setPageError("Could not update banner item.")
     }
   }
+
+  const drag = useDragReorder((from, to) => void moveItem(from, to))
 
   async function moveItem(from: number, to: number) {
     if (reordering) return
@@ -284,15 +287,8 @@ export function BannerEditor({
         ) : (
           <ul className="ad-cms-list">
             {items.map((item, index) => (
-              <li key={item.id} className="ad-cms-row">
-                <ReorderButtons
-                  index={index}
-                  total={items.length}
-                  disabled={reordering}
-                  label="announcement"
-                  onMoveUp={() => moveItem(index, index - 1)}
-                  onMoveDown={() => moveItem(index, index + 1)}
-                />
+              <li key={item.id} className="ad-cms-row" {...drag.rowProps(index)}>
+                <DragHandle {...drag.handleProps(index, items.length, "announcement")} />
                 <div className="ad-cms-row-main">
                   <div className="ad-cms-row-title">
                     <strong>{item.text}</strong>

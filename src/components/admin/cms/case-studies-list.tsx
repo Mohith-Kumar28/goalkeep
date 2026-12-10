@@ -1,11 +1,11 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router"
 import { BookOpen, ExternalLink, Pencil, Plus, Star, Trash2 } from "lucide-react"
 import { useState } from "react"
-import { audiences, sectors } from "@/content/design/case-studies"
+import { audiences, sectorInfo } from "@/content/design/case-studies"
 import { adminDeleteCaseStudy, adminReorderCaseStudies } from "@/server/cms/admin-api"
 import type { CmsCaseStudy } from "@/server/cms/types"
 import { ConfirmDelete } from "../confirm-delete"
-import { FormError, ReorderButtons, StatusNotice, arrayMove } from "./ui"
+import { FormError, DragHandle, StatusNotice, arrayMove, useDragReorder } from "./ui"
 
 export function CaseStudiesList({ initialStudies }: { initialStudies: Array<CmsCaseStudy> }) {
   const router = useRouter()
@@ -17,6 +17,8 @@ export function CaseStudiesList({ initialStudies }: { initialStudies: Array<CmsC
 
   const [deletingStudy, setDeletingStudy] = useState<CmsCaseStudy | null>(null)
   const [deleting, setDeleting] = useState(false)
+
+  const drag = useDragReorder((from, to) => void moveStudy(from, to))
 
   async function moveStudy(from: number, to: number) {
     if (reordering) return
@@ -88,15 +90,8 @@ export function CaseStudiesList({ initialStudies }: { initialStudies: Array<CmsC
         ) : (
           <ul className="ad-cms-list">
             {studies.map((study, index) => (
-              <li key={study.id} className="ad-cms-row">
-                <ReorderButtons
-                  index={index}
-                  total={studies.length}
-                  disabled={reordering}
-                  label={study.org}
-                  onMoveUp={() => moveStudy(index, index - 1)}
-                  onMoveDown={() => moveStudy(index, index + 1)}
-                />
+              <li key={study.id} className="ad-cms-row" {...drag.rowProps(index)}>
+                <DragHandle {...drag.handleProps(index, studies.length, study.org)} />
                 <div className="ad-landscape-thumb">
                   {study.card.cover.kind === "photo" ? (
                     <img
@@ -132,8 +127,8 @@ export function CaseStudiesList({ initialStudies }: { initialStudies: Array<CmsC
                     <span>/{study.slug}</span>
                     <span>· {audiences[study.audience].tag}</span>
                     {study.sectorTags.map((tag) => (
-                      <span key={tag} className="ad-chip" data-tone={sectors[tag].tone}>
-                        {sectors[tag].label}
+                      <span key={tag} className="ad-chip" data-tone={sectorInfo(tag).tone}>
+                        {sectorInfo(tag).label}
                       </span>
                     ))}
                   </div>

@@ -138,7 +138,7 @@ function Listing({ studies }: { studies: Array<CaseStudy> }) {
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <FilterRow label="Who it's for" filters={audienceFilters} value={audience} onChange={setAudience} />
-            <FilterRow label="Sector" filters={sectorFilters} value={sector} onChange={setSector} />
+            <FilterRow label="Sector" filters={sectorFilters(studies)} value={sector} onChange={setSector} />
           </div>
           <p aria-live="polite" style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'rgba(20,19,26,0.72)' }}>
             {count === 0 ? 'No case studies yet' : `Showing ${count} ${count === 1 ? 'case study' : 'case studies'}`}

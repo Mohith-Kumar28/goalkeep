@@ -19,6 +19,7 @@ import {
   listMedia,
   listPartners,
   listProgramDates,
+  listRelatedOptions,
   listTeamMembers,
   reorderBannerItems,
   reorderBlogPosts,
@@ -270,6 +271,11 @@ export const adminListBlogPosts = createServerFn({ method: 'GET' }).handler(
     return listBlogPosts(await getDb())
   },
 )
+
+export const adminListRelatedOptions = createServerFn({ method: 'GET' }).handler(async () => {
+  await requireAdmin()
+  return listRelatedOptions(await getDb())
+})
 
 export const adminGetBlogPost = createServerFn({ method: 'GET' })
   .validator((input: { id: number | string }) => ({ id: parsePositiveId(input.id) }))
