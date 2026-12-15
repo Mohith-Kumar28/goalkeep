@@ -59,6 +59,8 @@ function Block({ block }: { block: ArticleBlock }) {
           {block.caption && <figcaption>{block.caption}</figcaption>}
         </figure>
       )
+    case 'richtext':
+      return <div className="dc-blog-rich" dangerouslySetInnerHTML={{ __html: block.html }} />
   }
 }
 

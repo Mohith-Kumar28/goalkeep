@@ -1,21 +1,28 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router"
-import { Check, ChevronRight, ExternalLink, Plus, Trash2 } from "lucide-react"
-import { useState } from "react"
+import { Check, ChevronRight, ExternalLink, Trash2, X } from "lucide-react"
+import { Suspense, lazy, useEffect, useState } from "react"
 import type { FormEvent } from "react"
-import type { Tone } from "@/components/design/tones"
-import type { ArticleBlock, RelatedPost } from "@/content/design/blog"
+import type { RelatedPost } from "@/content/design/blog"
+import {
+  articleBlocksToRichDoc,
+  countRichDocWords,
+  createEmptyRichDoc,
+  estimateReadTime,
+  richDocToArticleBlocks,
+} from "@/lib/blog-rich-text"
+import type { DiagramBlock, RichDoc } from "@/lib/blog-rich-text"
 import { adminDeleteBlogPost, adminSaveBlogPost } from "@/server/cms/admin-api"
 import { blogPostHref } from "@/server/cms/related"
 import type { CmsBlogPost, CmsBlogPostInput, CmsTeamMember } from "@/server/cms/types"
+import "@/styles/admin-rte.css"
 import { ConfirmDelete } from "../confirm-delete"
 import { ImageField } from "./image-field"
-import { InlineRichField } from "./inline-rich-field"
 import {
   CmsToggle,
+  DragHandle,
   FOCAL_PRESETS,
   FieldError,
   FormError,
-  DragHandle,
   StatusNotice,
   TONE_OPTIONS,
   arrayMove,
@@ -23,57 +30,9 @@ import {
   useDragReorder,
 } from "./ui"
 
-type BlockType = ArticleBlock["type"]
-
-const BLOCK_CATALOG: ReadonlyArray<{ type: BlockType; label: string }> = [
-  { type: "paragraph", label: "Paragraph" },
-  { type: "heading", label: "Heading" },
-  { type: "quote", label: "Quote" },
-  { type: "callout", label: "Callout" },
-  { type: "image", label: "Image" },
-  { type: "definitions", label: "Definitions" },
-  { type: "reading", label: "Further reading" },
-  { type: "diagram", label: "Diagram" },
-  { type: "placeholder", label: "Placeholder" },
-]
-
-const BLOCK_LABEL: Record<BlockType, string> = {
-  paragraph: "Paragraph",
-  heading: "Section heading",
-  quote: "Pull quote",
-  callout: "Callout",
-  image: "Image",
-  definitions: "Definitions",
-  reading: "Further reading",
-  diagram: "Interactive diagram",
-  placeholder: "Editorial placeholder",
-  richtext: "Rich text",
-}
-
-function createEmptyBlock(type: BlockType): ArticleBlock {
-  switch (type) {
-    case "paragraph":
-      return { type: "paragraph", html: "" }
-    case "heading":
-      return { type: "heading", text: "" }
-    case "quote":
-      return { type: "quote", text: "" }
-    case "callout":
-      return { type: "callout", text: "" }
-    case "image":
-      return { type: "image", src: "", alt: "", caption: "" }
-    case "definitions":
-      return { type: "definitions", items: [{ label: "", text: "", tone: "teal" }] }
-    case "reading":
-      return { type: "reading", label: "Further reading", items: [{ title: "", source: "", href: "" }] }
-    case "diagram":
-      return { type: "diagram", id: "extraction-circulation" }
-    case "placeholder":
-      return { type: "placeholder", label: "Example to come", text: "" }
-    case "richtext":
-      return { type: "richtext", html: "" }
-  }
-}
+const LazyBlogRichEditor = lazy(() =>
+  import("./blog-rich-editor").then((mod) => ({ default: mod.BlogRichEditor })),
+)
 
 function createEmptyPost(defaultAuthor?: CmsTeamMember): CmsBlogPostInput {
   return {
@@ -95,7 +54,7 @@ function createEmptyPost(defaultAuthor?: CmsTeamMember): CmsBlogPostInput {
         }
       : { name: "", role: "", photo: "", bio: "" },
     hero: { src: "", alt: "", caption: "", objectPosition: "50% 50%" },
-    body: [{ type: "paragraph", html: "" }],
+    body: richDocToArticleBlocks(createEmptyRichDoc()),
     related: [],
     published: true,
     sortOrder: 0,
@@ -149,8 +108,18 @@ export function BlogPostEditor({
   const navNotice = useRouterState({ select: (s) => (s.location.state as { notice?: string }).notice })
   const isNew = initialPost === null
 
+  const [initialRich] = useState<{ doc: RichDoc; preservedDiagrams: Array<DiagramBlock> }>(() =>
+    initialPost
+      ? articleBlocksToRichDoc(initialPost.body)
+      : { doc: createEmptyRichDoc(), preservedDiagrams: [] },
+  )
+
   const [draft, setDraft] = useState<CmsBlogPostInput>(() =>
     initialPost ? postToDraft(initialPost) : createEmptyPost(team[0]),
+  )
+  const [richDoc, setRichDoc] = useState<RichDoc>(initialRich.doc)
+  const [preservedDiagrams, setPreservedDiagrams] = useState<Array<DiagramBlock>>(
+    initialRich.preservedDiagrams,
   )
   const [slugTouched, setSlugTouched] = useState(!isNew)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -158,31 +127,40 @@ export function BlogPostEditor({
   const [notice, setNotice] = useState<string | null>(navNotice ?? null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [clientMounted, setClientMounted] = useState(false)
+
+  useEffect(() => {
+    setClientMounted(true)
+  }, [])
 
   const errorCount = Object.keys(errors).filter((k) => k !== "_form").length
+  const bodyError = errors.body || errors["body.0.html"] || undefined
+  const wordCount = countRichDocWords(richDoc)
+  const estimatedReadTime = estimateReadTime(richDoc)
+
   const pickable = relatedOptions.filter(
     (option) =>
       option.href !== blogPostHref(draft.slug) && !draft.related.some((item) => item.href === option.href),
   )
 
-  const bodyDrag = useDragReorder((from, to) =>
-    setDraft((prev) => ({ ...prev, body: arrayMove(prev.body, from, to) })),
-  )
   const relatedDrag = useDragReorder((from, to) =>
     setDraft((prev) => ({ ...prev, related: arrayMove(prev.related, from, to) })),
   )
 
-  function updateBlock(index: number, nextBlock: ArticleBlock) {
+  function handleRichDocChange(nextDoc: RichDoc) {
+    setRichDoc(nextDoc)
     setDraft((prev) => ({
       ...prev,
-      body: prev.body.map((block, i) => (i === index ? nextBlock : block)),
+      body: richDocToArticleBlocks(nextDoc, preservedDiagrams),
     }))
   }
 
-  function addBlock(type: BlockType) {
+  function dismissDiagram(index: number) {
+    const nextDiagrams = preservedDiagrams.filter((_, i) => i !== index)
+    setPreservedDiagrams(nextDiagrams)
     setDraft((prev) => ({
       ...prev,
-      body: [...prev.body, createEmptyBlock(type)],
+      body: richDocToArticleBlocks(richDoc, nextDiagrams),
     }))
   }
 
@@ -207,7 +185,11 @@ export function BlogPostEditor({
     setErrors({})
     setNotice(null)
     try {
-      const result = await adminSaveBlogPost({ data: draft })
+      const payload: CmsBlogPostInput = {
+        ...draft,
+        body: richDocToArticleBlocks(richDoc, preservedDiagrams),
+      }
+      const result = await adminSaveBlogPost({ data: payload })
       if (!result.ok) {
         setErrors(result.errors)
         return
@@ -262,7 +244,7 @@ export function BlogPostEditor({
           <h1>{isNew ? "New blog post" : draft.title || "Edit blog post"}</h1>
           <p>
             {isNew
-              ? "Draft a long-form article using structured content blocks."
+              ? "Draft a long-form article with rich formatting, tables, callouts, and images."
               : `Editing /resources/blog/${draft.slug}`}
           </p>
         </div>
@@ -424,6 +406,16 @@ export function BlogPostEditor({
                   aria-invalid={Boolean(errors.readTime)}
                   onChange={(e) => setDraft((prev) => ({ ...prev, readTime: e.target.value }))}
                 />
+                {wordCount > 0 && draft.readTime !== estimatedReadTime && (
+                  <button
+                    type="button"
+                    className="ad-pill-btn"
+                    style={{ alignSelf: "flex-start", marginTop: 4 }}
+                    onClick={() => setDraft((prev) => ({ ...prev, readTime: estimatedReadTime }))}
+                  >
+                    Use estimate (~{estimatedReadTime})
+                  </button>
+                )}
                 <FieldError message={errors.readTime} />
               </div>
             </div>
@@ -681,67 +673,56 @@ export function BlogPostEditor({
           </div>
         </section>
 
-        {/* 4. Article content blocks */}
+        {/* 4. Article content */}
         <section className="ad-card" aria-labelledby="blog-body">
           <div className="ad-card-head">
-            <h2 id="blog-body">4. Article content blocks ({draft.body.length})</h2>
+            <h2 id="blog-body">4. Article content</h2>
           </div>
           <div className="ad-form-fields">
-            <FieldError message={errors.body} />
+            <FieldError message={bodyError} />
 
-            {draft.body.map((block, index) => (
-              <div key={index} className="ad-repeater-card" {...bodyDrag.rowProps(index)}>
-                <div className="ad-repeater-card-head">
-                  <div className="ad-cms-row-title">
-                    <span className="ad-chip" data-tone="blue">
-                      {BLOCK_LABEL[block.type]}
-                    </span>
-                    <span className="ad-hint num">Block #{index + 1}</span>
+            {clientMounted ? (
+              <Suspense
+                fallback={
+                  <div className="rte-shell rte-loading" aria-busy="true">
+                    <div className="rte-toolbar-skeleton" aria-hidden />
+                    <div className="rte-loading-body">Loading rich text editor…</div>
                   </div>
-                  <div className="ad-actions">
-                    <DragHandle {...bodyDrag.handleProps(index, draft.body.length, `block ${index + 1}`)} />
+                }
+              >
+                <LazyBlogRichEditor
+                  initialValue={initialRich.doc}
+                  onChange={handleRichDocChange}
+                  invalid={Boolean(bodyError)}
+                />
+              </Suspense>
+            ) : (
+              <div className="rte-shell rte-loading" aria-busy="true">
+                <div className="rte-toolbar-skeleton" aria-hidden />
+                <div className="rte-loading-body">Loading rich text editor…</div>
+              </div>
+            )}
+
+            {preservedDiagrams.length > 0 && (
+              <div className="rte-diagram-bar" aria-label="Attached interactive diagrams">
+                {preservedDiagrams.map((diagram, index) => (
+                  <span key={`${diagram.id}-${index}`} className="rte-diagram-pill">
+                    <span>
+                      Interactive diagram attached: <strong>{diagram.id}</strong>
+                    </span>
                     <button
                       type="button"
-                      className="ad-icon-btn ad-icon-danger"
-                      aria-label={`Remove block ${index + 1}`}
-                      disabled={draft.body.length <= 1}
-                      onClick={() =>
-                        setDraft((prev) => ({
-                          ...prev,
-                          body: prev.body.filter((_, i) => i !== index),
-                        }))
-                      }
+                      className="rte-diagram-dismiss"
+                      aria-label={`Remove ${diagram.id} diagram`}
+                      title="Remove diagram"
+                      onClick={() => dismissDiagram(index)}
                     >
-                      <Trash2 aria-hidden />
+                      <X aria-hidden />
                     </button>
-                  </div>
-                </div>
-
-                <BlockFields
-                  block={block}
-                  index={index}
-                  errors={errors}
-                  onChange={(next) => updateBlock(index, next)}
-                />
-              </div>
-            ))}
-
-            <div className="ad-block-adder">
-              <span className="ad-label">Add content block</span>
-              <div className="ad-pill-row">
-                {BLOCK_CATALOG.map((item) => (
-                  <button
-                    key={item.type}
-                    type="button"
-                    className="dc-btn ad-btn-quiet ad-btn-sm"
-                    onClick={() => addBlock(item.type)}
-                  >
-                    <Plus aria-hidden />
-                    {item.label}
-                  </button>
+                  </span>
                 ))}
               </div>
-            </div>
+            )}
           </div>
         </section>
 
@@ -767,7 +748,9 @@ export function BlogPostEditor({
                   setDraft((prev) => ({ ...prev, related: [...prev.related, card] }))
                 }}
               >
-                <option value="">{pickable.length === 0 ? "Every post is already added" : "Choose a post or case study…"}</option>
+                <option value="">
+                  {pickable.length === 0 ? "Every post is already added" : "Choose a post or case study…"}
+                </option>
                 {(["Blog posts", "Case studies"] as const).map((group) => (
                   <optgroup key={group} label={group}>
                     {pickable
@@ -805,7 +788,9 @@ export function BlogPostEditor({
                   <div className="ad-cms-row-meta muted">
                     {item.href ?? "No link"} · {item.readTime}
                   </div>
-                  <FieldError message={Object.entries(errors).find(([key]) => key.startsWith(`related.${index}.`))?.[1]} />
+                  <FieldError
+                    message={Object.entries(errors).find(([key]) => key.startsWith(`related.${index}.`))?.[1]}
+                  />
                 </div>
                 <button
                   type="button"
@@ -846,379 +831,4 @@ export function BlogPostEditor({
       />
     </form>
   )
-}
-
-function BlockFields({
-  block,
-  index,
-  errors,
-  onChange,
-}: {
-  block: ArticleBlock
-  index: number
-  errors: Record<string, string>
-  onChange: (next: ArticleBlock) => void
-}) {
-  const prefix = `body.${index}`
-
-  switch (block.type) {
-    case "paragraph":
-      return (
-        <InlineRichField
-          label="Paragraph text"
-          value={block.html}
-          onChange={(html) => onChange({ type: "paragraph", html })}
-          error={errors[`${prefix}.html`]}
-          required
-          multiline
-          allowLinks
-          rows={4}
-        />
-      )
-
-    case "heading":
-      return (
-        <div className="ad-field">
-          <label className="ad-label">Heading text</label>
-          <input
-            type="text"
-            className="ad-input"
-            value={block.text}
-            maxLength={240}
-            aria-invalid={Boolean(errors[`${prefix}.text`])}
-            onChange={(e) => onChange({ type: "heading", text: e.target.value })}
-          />
-          <FieldError message={errors[`${prefix}.text`]} />
-        </div>
-      )
-
-    case "quote":
-      return (
-        <div className="ad-field">
-          <label className="ad-label">Pull quote text</label>
-          <textarea
-            className="ad-textarea ad-textarea-sm"
-            rows={3}
-            value={block.text}
-            maxLength={1500}
-            aria-invalid={Boolean(errors[`${prefix}.text`])}
-            onChange={(e) => onChange({ type: "quote", text: e.target.value })}
-          />
-          <FieldError message={errors[`${prefix}.text`]} />
-        </div>
-      )
-
-    case "callout":
-      return (
-        <div className="ad-field">
-          <label className="ad-label">Callout box text</label>
-          <textarea
-            className="ad-textarea ad-textarea-sm"
-            rows={3}
-            value={block.text}
-            maxLength={1500}
-            aria-invalid={Boolean(errors[`${prefix}.text`])}
-            onChange={(e) => onChange({ type: "callout", text: e.target.value })}
-          />
-          <FieldError message={errors[`${prefix}.text`]} />
-        </div>
-      )
-
-    case "image":
-      return (
-        <div className="ad-form-stack">
-          <ImageField
-            label="Image"
-            value={block.src}
-            onChange={(src) => onChange({ ...block, src })}
-            error={errors[`${prefix}.src`]}
-            required
-            aspect="landscape"
-          />
-          <div className="ad-grid-2">
-            <div className="ad-field">
-              <label className="ad-label">Alt text</label>
-              <input
-                type="text"
-                className="ad-input"
-                value={block.alt}
-                maxLength={400}
-                aria-invalid={Boolean(errors[`${prefix}.alt`])}
-                onChange={(e) => onChange({ ...block, alt: e.target.value })}
-              />
-              <FieldError message={errors[`${prefix}.alt`]} />
-            </div>
-            <div className="ad-field">
-              <label className="ad-label">Caption (optional)</label>
-              <input
-                type="text"
-                className="ad-input"
-                value={block.caption ?? ""}
-                maxLength={400}
-                onChange={(e) =>
-                  onChange({ ...block, caption: e.target.value || undefined })
-                }
-              />
-            </div>
-          </div>
-        </div>
-      )
-
-    case "definitions":
-      return (
-        <div className="ad-repeater">
-          <div className="ad-repeater-head">
-            <span className="ad-label">Definition cards</span>
-            <button
-              type="button"
-              className="dc-btn ad-btn-quiet ad-btn-sm"
-              onClick={() =>
-                onChange({
-                  type: "definitions",
-                  items: [...block.items, { label: "", text: "", tone: "teal" }],
-                })
-              }
-            >
-              <Plus aria-hidden />
-              Add term
-            </button>
-          </div>
-          <FieldError message={errors[`${prefix}.items`]} />
-          {block.items.map((item, itemIdx) => (
-            <div key={itemIdx} className="ad-subpanel">
-              <div className="ad-grid-3">
-                <div className="ad-field">
-                  <label className="ad-label">Term</label>
-                  <input
-                    type="text"
-                    className="ad-input"
-                    value={item.label}
-                    aria-invalid={Boolean(errors[`${prefix}.items.${itemIdx}.label`])}
-                    onChange={(e) =>
-                      onChange({
-                        type: "definitions",
-                        items: block.items.map((entry, i) =>
-                          i === itemIdx ? { ...entry, label: e.target.value } : entry,
-                        ),
-                      })
-                    }
-                  />
-                  <FieldError message={errors[`${prefix}.items.${itemIdx}.label`]} />
-                </div>
-
-                <div className="ad-field">
-                  <label className="ad-label">Accent tone</label>
-                  <select
-                    className="ad-select"
-                    value={item.tone}
-                    onChange={(e) =>
-                      onChange({
-                        type: "definitions",
-                        items: block.items.map((entry, i) =>
-                          i === itemIdx ? { ...entry, tone: e.target.value as Tone } : entry,
-                        ),
-                      })
-                    }
-                  >
-                    {TONE_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="ad-field" style={{ justifyContent: "flex-end" }}>
-                  <button
-                    type="button"
-                    className="dc-btn ad-btn-danger ad-btn-sm"
-                    disabled={block.items.length <= 1}
-                    onClick={() =>
-                      onChange({
-                        type: "definitions",
-                        items: block.items.filter((_, i) => i !== itemIdx),
-                      })
-                    }
-                  >
-                    <Trash2 aria-hidden />
-                    Remove
-                  </button>
-                </div>
-              </div>
-              <div className="ad-field">
-                <label className="ad-label">Definition text</label>
-                <textarea
-                  className="ad-textarea ad-textarea-sm"
-                  rows={2}
-                  value={item.text}
-                  aria-invalid={Boolean(errors[`${prefix}.items.${itemIdx}.text`])}
-                  onChange={(e) =>
-                    onChange({
-                      type: "definitions",
-                      items: block.items.map((entry, i) =>
-                        i === itemIdx ? { ...entry, text: e.target.value } : entry,
-                      ),
-                    })
-                  }
-                />
-                <FieldError message={errors[`${prefix}.items.${itemIdx}.text`]} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )
-
-    case "reading":
-      return (
-        <div className="ad-form-stack">
-          <div className="ad-field">
-            <label className="ad-label">Section label</label>
-            <input
-              type="text"
-              className="ad-input"
-              value={block.label}
-              aria-invalid={Boolean(errors[`${prefix}.label`])}
-              onChange={(e) => onChange({ ...block, label: e.target.value })}
-            />
-            <FieldError message={errors[`${prefix}.label`]} />
-          </div>
-
-          <div className="ad-repeater">
-            <div className="ad-repeater-head">
-              <span className="ad-label">Reading links</span>
-              <button
-                type="button"
-                className="dc-btn ad-btn-quiet ad-btn-sm"
-                onClick={() =>
-                  onChange({
-                    ...block,
-                    items: [...block.items, { title: "", source: "", href: "" }],
-                  })
-                }
-              >
-                <Plus aria-hidden />
-                Add link
-              </button>
-            </div>
-            <FieldError message={errors[`${prefix}.items`]} />
-            {block.items.map((item, itemIdx) => (
-              <div key={itemIdx} className="ad-subpanel">
-                <div className="ad-grid-2">
-                  <div className="ad-field">
-                    <label className="ad-label">Link title</label>
-                    <input
-                      type="text"
-                      className="ad-input"
-                      value={item.title}
-                      aria-invalid={Boolean(errors[`${prefix}.items.${itemIdx}.title`])}
-                      onChange={(e) =>
-                        onChange({
-                          ...block,
-                          items: block.items.map((entry, i) =>
-                            i === itemIdx ? { ...entry, title: e.target.value } : entry,
-                          ),
-                        })
-                      }
-                    />
-                    <FieldError message={errors[`${prefix}.items.${itemIdx}.title`]} />
-                  </div>
-                  <div className="ad-field">
-                    <label className="ad-label">Source / publication</label>
-                    <input
-                      type="text"
-                      className="ad-input"
-                      value={item.source}
-                      aria-invalid={Boolean(errors[`${prefix}.items.${itemIdx}.source`])}
-                      onChange={(e) =>
-                        onChange({
-                          ...block,
-                          items: block.items.map((entry, i) =>
-                            i === itemIdx ? { ...entry, source: e.target.value } : entry,
-                          ),
-                        })
-                      }
-                    />
-                    <FieldError message={errors[`${prefix}.items.${itemIdx}.source`]} />
-                  </div>
-                </div>
-                <div className="ad-repeater-row">
-                  <div className="ad-field" style={{ flex: 1 }}>
-                    <label className="ad-label">URL</label>
-                    <input
-                      type="url"
-                      className="ad-input"
-                      value={item.href}
-                      placeholder="https://…"
-                      aria-invalid={Boolean(errors[`${prefix}.items.${itemIdx}.href`])}
-                      onChange={(e) =>
-                        onChange({
-                          ...block,
-                          items: block.items.map((entry, i) =>
-                            i === itemIdx ? { ...entry, href: e.target.value } : entry,
-                          ),
-                        })
-                      }
-                    />
-                    <FieldError message={errors[`${prefix}.items.${itemIdx}.href`]} />
-                  </div>
-                  <button
-                    type="button"
-                    className="ad-icon-btn ad-icon-danger"
-                    aria-label="Remove link"
-                    disabled={block.items.length <= 1}
-                    style={{ alignSelf: "flex-end", marginBottom: 4 }}
-                    onClick={() =>
-                      onChange({
-                        ...block,
-                        items: block.items.filter((_, i) => i !== itemIdx),
-                      })
-                    }
-                  >
-                    <Trash2 aria-hidden />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )
-
-    case "diagram":
-      return (
-        <div className="ad-subpanel">
-          <strong>Extraction vs. Circulation diagram</strong>
-          <p className="ad-hint" style={{ margin: "4px 0 0" }}>
-            Renders Goalkeep’s built-in animated data flow diagram (<code>{block.id}</code>).
-          </p>
-        </div>
-      )
-
-    case "placeholder":
-      return (
-        <div className="ad-form-stack">
-          <div className="ad-field">
-            <label className="ad-label">Placeholder label</label>
-            <input
-              type="text"
-              className="ad-input"
-              value={block.label}
-              aria-invalid={Boolean(errors[`${prefix}.label`])}
-              onChange={(e) => onChange({ ...block, label: e.target.value })}
-            />
-            <FieldError message={errors[`${prefix}.label`]} />
-          </div>
-          <div className="ad-field">
-            <label className="ad-label">Editorial note</label>
-            <textarea
-              className="ad-textarea ad-textarea-sm"
-              rows={2}
-              value={block.text}
-              aria-invalid={Boolean(errors[`${prefix}.text`])}
-              onChange={(e) => onChange({ ...block, text: e.target.value })}
-            />
-            <FieldError message={errors[`${prefix}.text`]} />
-          </div>
-        </div>
-      )
-  }
 }
