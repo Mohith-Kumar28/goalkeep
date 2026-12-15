@@ -1,0 +1,189 @@
+/* Extra CMS admin styles: upgraded media library filters/search and highlight stat preview. */
+
+/* --- Media Library dialog toolbar & cards ------------------------------- */
+.ad-media-head-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+}
+
+.ad-media-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.ad-media-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.ad-media-search {
+  position: relative;
+  flex: 1 1 16rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.ad-media-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  width: 1rem;
+  height: 1rem;
+  color: var(--fg-2);
+  pointer-events: none;
+}
+
+.ad-media-search .ad-input {
+  padding-left: 2.25rem;
+  padding-right: 2.25rem;
+}
+
+.ad-media-search-clear {
+  position: absolute;
+  right: 0.375rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--fg-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ad-media-search-clear:hover {
+  background: var(--gk-blue-tint);
+  color: var(--fg-1);
+}
+
+.ad-media-search-clear svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.ad-media-count {
+  font-size: var(--fs-xs);
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+
+.ad-media-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.ad-media-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.ad-media-pill-count {
+  font-size: 0.6875rem;
+  font-weight: var(--w-extrabold);
+  opacity: 0.75;
+}
+
+.ad-media-site-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--hairline);
+  background: rgb(255 255 255 / 0.92);
+  color: var(--fg-2);
+  font-size: 0.6875rem;
+  font-weight: var(--w-bold);
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.ad-media-card[data-category="partners"] .ad-media-card-img {
+  padding: var(--sp-2);
+}
+
+.ad-media-card[data-category="partners"] .ad-media-card-img img {
+  object-fit: contain;
+}
+
+/* --- Case study highlight stat live preview ----------------------------- */
+.ad-stat-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.ad-stat-preview-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--gk-navy);
+  color: var(--gk-white);
+  padding: var(--sp-4) var(--sp-5);
+  min-height: 6.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.ad-stat-preview-ring {
+  position: absolute;
+  right: -3.5rem;
+  top: -3.5rem;
+  width: 9rem;
+  height: 9rem;
+  border-radius: var(--r-pill);
+  border: 1.5rem solid rgb(255 255 255 / 0.12);
+  pointer-events: none;
+}
+
+.ad-stat-preview-text {
+  position: relative;
+  font-size: 1.25rem;
+  font-weight: var(--w-medium, 500);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  color: rgb(255 255 255 / 0.92);
+  max-width: 34ch;
+}
+
+.ad-stat-preview-text strong {
+  font-weight: var(--w-extrabold);
+  color: var(--gk-white);
+}
+
+.ad-stat-preview-text em {
+  font-style: italic;
+}
+
+.ad-stat-preview-empty {
+  position: relative;
+  font-size: var(--fs-xs);
+  color: var(--fg-inverse-2);
+}
+
+.ad-stat-thumb-line {
+  padding: 0.25rem 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: var(--w-bold);
+  line-height: 1.25;
+  color: var(--gk-navy);
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}

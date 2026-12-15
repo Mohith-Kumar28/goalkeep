@@ -3,26 +3,13 @@ import { CalendarClock, Check, ExternalLink, X } from "lucide-react"
 import { useState } from "react"
 import type { FormEvent } from "react"
 import { adminSaveProgramDate } from "@/server/cms/admin-api"
-import { programBadge } from "@/server/cms/types"
+import { defaultProgramBadge, formatReadableDate, programBadge } from "@/server/cms/types"
 import type { CmsProgramDate } from "@/server/cms/types"
 import { CmsToggle, FieldError, FormError, StatusNotice } from "./ui"
 
 const PROGRAM_PUBLIC_URL: Record<string, string> = {
   kickstarter: "/programs/kickstarter",
   "data-literacy": "/programs/data-literacy",
-}
-
-function formatReadableDate(iso: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
-  const [y, m, d] = iso.split("-").map(Number)
-  const date = new Date(Date.UTC(y, m - 1, d))
-  if (Number.isNaN(date.getTime())) return null
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date)
 }
 
 export function DatesEditor({ initialDates }: { initialDates: Array<CmsProgramDate> }) {
@@ -71,6 +58,8 @@ function ProgramDateCard({
 
   const publicUrl = PROGRAM_PUBLIC_URL[program.programKey]
   const formattedDeadline = formatReadableDate(draft.deadlineDate)
+  const autoBadge = defaultProgramBadge(draft)
+  const hasCustomBadge = draft.heroBadge.trim().length > 0
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -85,6 +74,7 @@ function ProgramDateCard({
           programName: draft.programName,
           cohortLabel: draft.cohortLabel,
           deadlineDate: draft.deadlineDate,
+          heroBadge: draft.heroBadge,
           glanceText: draft.glanceText,
           primaryCtaLabel: draft.primaryCtaLabel,
           applyUrl: draft.applyUrl,
@@ -136,7 +126,11 @@ function ProgramDateCard({
             <span className="ad-preview-badge-dot" aria-hidden />
             <span>{programBadge(draft)}</span>
           </div>
-          <span className="ad-hint">Built from the program name and cohort label below.</span>
+          <span className="ad-hint">
+            {hasCustomBadge
+              ? "Showing your custom hero top line. Clear the Hero top line field below to auto-generate."
+              : "Auto-generated from the program name and application deadline (or cohort start date if no deadline is set)."}
+          </span>
         </div>
 
         <CmsToggle
@@ -147,45 +141,26 @@ function ProgramDateCard({
           hint="Switch off between cohorts to update badge styling and status."
         />
 
-        <div className="ad-grid-2">
-          <div className="ad-field">
-            <label className="ad-label" htmlFor={`name-${program.programKey}`}>
-              Program name
-            </label>
-            <input
-              id={`name-${program.programKey}`}
-              type="text"
-              className="ad-input"
-              value={draft.programName}
-              maxLength={120}
-              aria-invalid={Boolean(errors.programName)}
-              onChange={(e) => setDraft((prev) => ({ ...prev, programName: e.target.value }))}
-            />
-            <FieldError message={errors.programName} />
-          </div>
-
-          <div className="ad-field">
-            <label className="ad-label" htmlFor={`cohort-${program.programKey}`}>
-              Cohort label
-            </label>
-            <input
-              id={`cohort-${program.programKey}`}
-              type="text"
-              className="ad-input"
-              value={draft.cohortLabel}
-              maxLength={160}
-              placeholder="January 2027"
-              aria-invalid={Boolean(errors.cohortLabel)}
-              onChange={(e) => setDraft((prev) => ({ ...prev, cohortLabel: e.target.value }))}
-            />
-            <FieldError message={errors.cohortLabel} />
-          </div>
+        <div className="ad-field">
+          <label className="ad-label" htmlFor={`name-${program.programKey}`}>
+            Program name
+          </label>
+          <input
+            id={`name-${program.programKey}`}
+            type="text"
+            className="ad-input"
+            value={draft.programName}
+            maxLength={120}
+            aria-invalid={Boolean(errors.programName)}
+            onChange={(e) => setDraft((prev) => ({ ...prev, programName: e.target.value }))}
+          />
+          <FieldError message={errors.programName} />
         </div>
 
         <div className="ad-grid-2">
           <div className="ad-field">
             <label className="ad-label" htmlFor={`deadline-${program.programKey}`}>
-              Application deadline (optional)
+              Application deadline date
             </label>
             <div className="ad-inline-input">
               <input
@@ -210,11 +185,62 @@ function ProgramDateCard({
             </div>
             <span className="ad-hint">
               {formattedDeadline
-                ? `Displayed as ${formattedDeadline}.`
-                : "Optional YYYY-MM-DD date if this cohort has a fixed closing deadline."}
+                ? `Displayed as ${formattedDeadline}. The hero top line uses this deadline when set.`
+                : "Optional closing date. When set, the hero top line shows “Apply by <date>”."}
             </span>
             <FieldError message={errors.deadlineDate} />
           </div>
+
+          <div className="ad-field">
+            <label className="ad-label" htmlFor={`cohort-${program.programKey}`}>
+              Cohort start date / label
+            </label>
+            <input
+              id={`cohort-${program.programKey}`}
+              type="text"
+              className="ad-input"
+              value={draft.cohortLabel}
+              maxLength={160}
+              placeholder="January 2027"
+              aria-invalid={Boolean(errors.cohortLabel)}
+              onChange={(e) => setDraft((prev) => ({ ...prev, cohortLabel: e.target.value }))}
+            />
+            <span className="ad-hint">
+              Used for the “Next cohort” at-a-glance card and as the hero badge fallback when no deadline is set.
+            </span>
+            <FieldError message={errors.cohortLabel} />
+          </div>
+        </div>
+
+        <div className="ad-field">
+          <label className="ad-label" htmlFor={`hero-badge-${program.programKey}`}>
+            Hero top line (badge)
+          </label>
+          <div className="ad-inline-input">
+            <input
+              id={`hero-badge-${program.programKey}`}
+              type="text"
+              className="ad-input"
+              value={draft.heroBadge}
+              maxLength={240}
+              placeholder={autoBadge}
+              aria-invalid={Boolean(errors.heroBadge)}
+              onChange={(e) => setDraft((prev) => ({ ...prev, heroBadge: e.target.value }))}
+            />
+            {hasCustomBadge && (
+              <button
+                type="button"
+                className="dc-btn ad-btn-quiet ad-btn-sm"
+                onClick={() => setDraft((prev) => ({ ...prev, heroBadge: "" }))}
+              >
+                Use default
+              </button>
+            )}
+          </div>
+          <span className="ad-hint">
+            Leave blank to auto-generate “{autoBadge}”, or enter custom copy for the pill above the hero headline.
+          </span>
+          <FieldError message={errors.heroBadge} />
         </div>
 
         <div className="ad-field">

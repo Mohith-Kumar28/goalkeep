@@ -2,6 +2,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router"
 import { Check, ChevronRight, Copy, ExternalLink, Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
 import type { FormEvent } from "react"
+import { sanitizeStatHtml, statInitialText } from "@/components/design/case-studies/study-card"
 import { audiences, sectorInfo, sectors } from "@/content/design/case-studies"
 import type {
   ApproachStep,
@@ -15,8 +16,10 @@ import type {
 import { contact } from "@/content/homepage"
 import { adminDeleteCaseStudy, adminSaveCaseStudy } from "@/server/cms/admin-api"
 import type { CmsCaseStudy, CmsCaseStudyInput } from "@/server/cms/types"
+import "@/styles/admin-cms-extra.css"
 import { ConfirmDelete } from "../confirm-delete"
 import { ImageField } from "./image-field"
+import { InlineRichField } from "./inline-rich-field"
 import {
   CmsToggle,
   FOCAL_PRESETS,
@@ -47,7 +50,7 @@ function createEmptyCaseStudy(): CmsCaseStudyInput {
     card: {
       title: "",
       summary: "",
-      stat: { value: "", label: "" },
+      stat: { value: "", label: "", text: "" },
       cover: { kind: "photo", src: "", alt: "", position: "50% 50%" },
     },
     hero: { kind: "photo", src: "", alt: "", position: "50% 50%" },
@@ -142,6 +145,9 @@ export function CaseStudyEditor({
   const [deleting, setDeleting] = useState(false)
 
   const errorCount = Object.keys(errors).filter((k) => k !== "_form").length
+  const statLine = draft.card.stat.text ?? statInitialText(draft.card.stat)
+  const statError =
+    errors["card.stat.text"] || errors["card.stat.value"] || errors["card.stat.label"]
 
   const paragraphsDrag = useDragReorder((from, to) =>
     setDraft((prev) => ({ ...prev, background: { ...prev.background, paragraphs: arrayMove(prev.background.paragraphs, from, to) } })),
@@ -630,49 +636,39 @@ export function CaseStudyEditor({
               </div>
             </div>
 
-            <div className="ad-grid-2">
-              <div className="ad-field">
-                <label className="ad-label" htmlFor="cs-stat-val">
-                  Highlight stat value
-                </label>
-                <input
-                  id="cs-stat-val"
-                  type="text"
-                  className="ad-input"
-                  value={draft.card.stat.value}
-                  maxLength={40}
-                  placeholder="e.g. 19 or 50%"
-                  aria-invalid={Boolean(errors["card.stat.value"])}
-                  onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      card: { ...prev.card, stat: { ...prev.card.stat, value: e.target.value } },
-                    }))
-                  }
-                />
-                <FieldError message={errors["card.stat.value"]} />
-              </div>
+            <InlineRichField
+              label="Highlight stat line"
+              value={statLine}
+              onChange={(nextValue) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  card: {
+                    ...prev.card,
+                    stat: { value: "", label: "", text: nextValue },
+                  },
+                }))
+              }
+              error={statError}
+              required
+              maxLength={400}
+              placeholder="e.g. Cut reporting time by <strong>50%</strong> across 8 programmes"
+              hint="Type the full highlight line and select any words to make them bold."
+            />
 
-              <div className="ad-field">
-                <label className="ad-label" htmlFor="cs-stat-label">
-                  Highlight stat label
-                </label>
-                <input
-                  id="cs-stat-label"
-                  type="text"
-                  className="ad-input"
-                  value={draft.card.stat.label}
-                  maxLength={200}
-                  placeholder="e.g. organisation-level indicators agreed across 8 programmes"
-                  aria-invalid={Boolean(errors["card.stat.label"])}
-                  onChange={(e) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      card: { ...prev.card, stat: { ...prev.card.stat, label: e.target.value } },
-                    }))
-                  }
-                />
-                <FieldError message={errors["card.stat.label"]} />
+            <div className="ad-stat-preview" aria-label="Highlight stat card preview">
+              <span className="ad-label">Stat card preview</span>
+              <div className="ad-stat-preview-card">
+                <span className="ad-stat-preview-ring" aria-hidden />
+                {statLine.trim() ? (
+                  <span
+                    className="ad-stat-preview-text"
+                    dangerouslySetInnerHTML={{ __html: sanitizeStatHtml(statLine) }}
+                  />
+                ) : (
+                  <span className="ad-stat-preview-empty">
+                    Your highlight stat appears here when a cover or hero uses the Stat card option.
+                  </span>
+                )}
               </div>
             </div>
 
@@ -1697,7 +1693,7 @@ function CoverOrHeroEditor({
         </div>
       ) : (
         <p className="ad-hint" style={{ margin: 0 }}>
-          Displays the highlight stat ({`card.stat`}) on a branded card instead of a photograph.
+          Displays the highlight stat line on a branded card instead of a photograph.
         </p>
       )}
     </div>

@@ -1,9 +1,11 @@
 import { Link, useRouter, useRouterState } from "@tanstack/react-router"
 import { BookOpen, ExternalLink, Pencil, Plus, Star, Trash2 } from "lucide-react"
 import { useState } from "react"
+import { statPlainSummary } from "@/components/design/case-studies/study-card"
 import { audiences, sectorInfo } from "@/content/design/case-studies"
 import { adminDeleteCaseStudy, adminReorderCaseStudies } from "@/server/cms/admin-api"
 import type { CmsCaseStudy } from "@/server/cms/types"
+import "@/styles/admin-cms-extra.css"
 import { ConfirmDelete } from "../confirm-delete"
 import { FormError, DragHandle, StatusNotice, arrayMove, useDragReorder } from "./ui"
 
@@ -89,7 +91,11 @@ export function CaseStudiesList({ initialStudies }: { initialStudies: Array<CmsC
           </div>
         ) : (
           <ul className="ad-cms-list">
-            {studies.map((study, index) => (
+            {studies.map((study, index) => {
+              const statSummary = statPlainSummary(study.card.stat)
+              const shortStat =
+                statSummary.length > 48 ? `${statSummary.slice(0, 47).trimEnd()}…` : statSummary
+              return (
               <li key={study.id} className="ad-cms-row" {...drag.rowProps(index)}>
                 <DragHandle {...drag.handleProps(index, studies.length, study.org)} />
                 <div className="ad-landscape-thumb">
@@ -101,7 +107,9 @@ export function CaseStudiesList({ initialStudies }: { initialStudies: Array<CmsC
                       loading="lazy"
                     />
                   ) : (
-                    <span className="ad-stat-thumb num">{study.card.stat.value || "Stat"}</span>
+                    <span className="ad-stat-thumb-line" title={statSummary || "Stat"}>
+                      {shortStat || "Stat"}
+                    </span>
                   )}
                 </div>
                 <div className="ad-cms-row-main">
@@ -164,7 +172,8 @@ export function CaseStudiesList({ initialStudies }: { initialStudies: Array<CmsC
                   </button>
                 </div>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </section>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { tones } from '@/components/design/tones'
 import { kickstarter } from '@/content/design/kickstarter'
 import type { GlanceItem } from '@/content/design/kickstarter'
+import { formatReadableDate } from '@/server/cms/types'
 import type { CmsProgramDate } from '@/server/cms/types'
 
 const icons: Record<GlanceItem['id'], ReactNode> = {
@@ -51,7 +52,10 @@ export function Glance({ dates }: { dates?: CmsProgramDate } = {}) {
           const tone = tones[item.tone]
           const isCohort = item.id === 'cohort'
           const text = isCohort && dates?.glanceText ? dates.glanceText : item.text
-          const deadline = isCohort && dates?.deadlineDate ? dates.deadlineDate : ''
+          const deadline =
+            isCohort && dates?.deadlineDate
+              ? (formatReadableDate(dates.deadlineDate) ?? dates.deadlineDate)
+              : ''
           return (
             <div
               key={item.id}
@@ -121,7 +125,7 @@ export function Glance({ dates }: { dates?: CmsProgramDate } = {}) {
                       color: tone.ink,
                     }}
                   >
-                    Application deadline: {deadline}
+                    Apply by {deadline}
                   </span>
                 )}
               </span>

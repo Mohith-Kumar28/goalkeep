@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { caseStudies, caseStudySection } from '@/content/homepage'
 import { caseStudies as studyPages, caseStudyHref, sectorInfo } from '@/content/design/case-studies'
 import type { CaseStudy as Study } from '@/content/design/case-studies'
+import { sanitizeStatHtml } from '@/components/design/case-studies/study-card'
 import { tones } from '@/components/design/tones'
 import { cn } from '@/lib/utils'
 import { GkButton } from '@/components/primitives/gk-button'
@@ -188,6 +189,8 @@ function CardCover({
       />
     )
   }
+  const stat = card.study.card.stat
+  const richText = stat.text?.trim()
   return (
     <div
       className={cn(
@@ -195,12 +198,24 @@ function CardCover({
         className,
       )}
     >
-      <span className={cn('leading-none font-extrabold tracking-tight', lead ? 'text-5xl md:text-6xl' : 'text-4xl')}>
-        {card.study.card.stat.value}
-      </span>
-      <span className="mt-2 max-w-[26ch] text-[length:var(--fs-sm)] leading-snug text-[#FFFFFF]/90">
-        {card.study.card.stat.label}
-      </span>
+      {richText ? (
+        <span
+          className={cn(
+            'max-w-[24ch] font-medium leading-snug tracking-tight text-white/92 [&_em]:italic [&_strong]:font-extrabold [&_strong]:text-white',
+            lead ? 'text-2xl md:text-3xl' : 'text-xl',
+          )}
+          dangerouslySetInnerHTML={{ __html: sanitizeStatHtml(richText) }}
+        />
+      ) : (
+        <>
+          <span className={cn('leading-none font-extrabold tracking-tight', lead ? 'text-5xl md:text-6xl' : 'text-4xl')}>
+            {stat.value}
+          </span>
+          <span className="mt-2 max-w-[26ch] text-[length:var(--fs-sm)] leading-snug text-[#FFFFFF]/90">
+            {stat.label}
+          </span>
+        </>
+      )}
     </div>
   )
 }
