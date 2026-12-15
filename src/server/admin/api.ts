@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start"
 import { collectionById, collections, listFields, searchableFields } from "./collections"
 import type { Collection, CollectionId, Field, RecordRow } from "./collections"
+import { parseMonthRange } from "../export"
 import { readSession, requireAdmin, signIn, signOut } from "./auth"
 
 /**
@@ -42,6 +43,7 @@ export type ListInput = {
   page?: number
   pageSize?: number
   q?: string
+  month?: string
   sort?: string
   dir?: "asc" | "desc"
 }
@@ -52,6 +54,7 @@ export type ListResult = {
   page: number
   pageSize: number
   pageCount: number
+  months: Array<string>
 }
 
 /** `%`, `_` and the escape itself are plain characters in a search. */
@@ -66,33 +69,58 @@ export const listRecords = createServerFn({ method: "GET" })
       page: Math.max(1, Math.floor(Number(input.page)) || 1),
       pageSize: Math.min(MAX_PAGE_SIZE, Math.max(1, Math.floor(Number(input.pageSize)) || PAGE_SIZE)),
       q: typeof input.q === "string" ? input.q.trim().slice(0, 100) : "",
+      month: parseMonthRange(input.month)?.month,
       sort: sortable?.key ?? "created_at",
       dir: input.dir === "asc" ? ("asc" as const) : ("desc" as const),
     }
   })
   .handler(async ({ data }): Promise<ListResult> => {
     await requireAdmin()
-    const { collection, q, sort, dir, pageSize } = data
+    const { collection, q, month, sort, dir, pageSize } = data
     const database = await db()
 
-    const clauses: Array<string> = []
+    const conditions: Array<string> = []
     const params: Array<string | number> = []
     if (q) {
+      const searchClauses: Array<string> = []
       for (const field of searchableFields(collection)) {
-        clauses.push(`${field.key} LIKE ? ESCAPE '\\'`)
+        searchClauses.push(`${field.key} LIKE ? ESCAPE '\\'`)
         params.push(likePattern(q))
       }
       if (/^\d+$/.test(q)) {
-        clauses.push("id = ?")
+        searchClauses.push("id = ?")
         params.push(Number(q))
       }
+      if (searchClauses.length) {
+        conditions.push(`(${searchClauses.join(" OR ")})`)
+      }
     }
-    const where = clauses.length ? `WHERE ${clauses.join(" OR ")}` : ""
 
-    const counted = await database
-      .prepare(`SELECT COUNT(*) AS n FROM ${collection.table} ${where}`)
-      .bind(...params)
-      .first()
+    const monthRange = parseMonthRange(month)
+    if (monthRange) {
+      conditions.push("created_at >= ? AND created_at < ?")
+      params.push(monthRange.start, monthRange.end)
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""
+
+    const [counted, monthsResult] = await Promise.all([
+      database
+        .prepare(`SELECT COUNT(*) AS n FROM ${collection.table} ${where}`)
+        .bind(...params)
+        .first(),
+      database
+        .prepare(
+          `SELECT DISTINCT substr(created_at, 1, 7) AS month FROM ${collection.table}
+           WHERE length(created_at) >= 7 ORDER BY month DESC`
+        )
+        .all(),
+    ])
+
+    const months = monthsResult.results
+      .map((row) => (typeof row.month === "string" ? row.month : ""))
+      .filter((value) => parseMonthRange(value) !== null)
+
     const total = Number(counted?.n ?? 0)
     const pageCount = Math.max(1, Math.ceil(total / pageSize))
     const page = Math.min(data.page, pageCount)
@@ -107,7 +135,7 @@ export const listRecords = createServerFn({ method: "GET" })
       .bind(...params, pageSize, (page - 1) * pageSize)
       .all()
 
-    return { rows: results as Array<RecordRow>, total, page, pageSize, pageCount }
+    return { rows: results as Array<RecordRow>, total, page, pageSize, pageCount, months }
   })
 
 export const getRecord = createServerFn({ method: "GET" })

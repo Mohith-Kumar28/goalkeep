@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router"
 import { Dialog } from "radix-ui"
-import { Building2, Check, Pencil, Plus, Search, Trash2, X } from "lucide-react"
+import { Building2, Check, Info, Pencil, Plus, Search, Trash2, X } from "lucide-react"
 import { useMemo, useState } from "react"
 import type { FormEvent } from "react"
 import {
@@ -130,15 +130,23 @@ export function PartnersEditor({ initialPartners }: { initialPartners: Array<Cms
   async function moveVisibleItem(filteredIndex: number, targetFilteredIndex: number) {
     if (reordering || query.trim()) return
     if (targetFilteredIndex < 0 || targetFilteredIndex >= filtered.length) return
-
-    const fromId = filtered[filteredIndex].id
-    const toId = filtered[targetFilteredIndex].id
-    const fromFull = partners.findIndex((p) => p.id === fromId)
-    const toFull = partners.findIndex((p) => p.id === toId)
-    if (fromFull === -1 || toFull === -1) return
+    if (filteredIndex === targetFilteredIndex) return
 
     const prev = partners
-    const next = arrayMove(partners, fromFull, toFull).map((item, idx) => ({ ...item, sortOrder: idx }))
+    let next: Array<CmsPartner>
+    if (filter === "all") {
+      const fromFull = partners.findIndex((p) => p.id === filtered[filteredIndex].id)
+      const toFull = partners.findIndex((p) => p.id === filtered[targetFilteredIndex].id)
+      if (fromFull === -1 || toFull === -1) return
+      next = arrayMove(partners, fromFull, toFull).map((item, idx) => ({ ...item, sortOrder: idx }))
+    } else {
+      const reordered = arrayMove(filtered, filteredIndex, targetFilteredIndex)
+      let cursor = 0
+      next = partners
+        .map((item) => (item.kind === filter ? reordered[cursor++] : item))
+        .map((item, idx) => ({ ...item, sortOrder: idx }))
+    }
+
     setPartners(next)
     setReordering(true)
     setPageError(null)
@@ -230,6 +238,12 @@ export function PartnersEditor({ initialPartners }: { initialPartners: Array<Cms
       </div>
 
       <section className="ad-card" aria-label="Partner logos list">
+        {filter === "all" && (
+          <p className="ad-inline-hint">
+            <Info aria-hidden />
+            <span>Filter by Nonprofits or Funders &amp; intermediaries to set display order within a section.</span>
+          </p>
+        )}
         {filtered.length === 0 ? (
           <div className="ad-empty">
             <Building2 aria-hidden style={{ width: 28, height: 28, color: "var(--gk-blue-deep)" }} />

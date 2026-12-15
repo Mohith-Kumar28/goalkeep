@@ -201,7 +201,7 @@ export function BannerEditor({
         <div>
           <h1>Announcement banner</h1>
           <p>
-            Manage the navy announcement strip above the site navigation. One active item shows as a centered strip;
+            Manage the gold announcement strip above the site navigation. One active item shows as a centered strip;
             two or more active items scroll as a continuous ticker.
           </p>
         </div>

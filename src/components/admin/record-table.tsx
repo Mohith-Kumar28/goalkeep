@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react"
+import { ArrowDown, ArrowUp, ArrowUpDown, Calendar, ChevronLeft, ChevronRight, Search } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { ListResult } from "@/server/admin/api"
 import { listFields } from "@/server/admin/collections"
@@ -7,7 +7,69 @@ import type { Collection } from "@/server/admin/collections"
 import { FieldValue } from "./field-value"
 import { titleOf } from "./format"
 
-export type ListSearch = { page?: number; q?: string; sort?: string; dir?: "asc" | "desc" }
+export type ListSearch = {
+  page?: number
+  q?: string
+  month?: string
+  sort?: string
+  dir?: "asc" | "desc"
+}
+
+const monthFormatter = new Intl.DateTimeFormat("en-GB", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+export function formatMonthLabel(month: string): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month)
+  if (!match) return month
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1))
+  return monthFormatter.format(date)
+}
+
+export function MonthFilter({
+  collection,
+  months,
+  search,
+}: {
+  collection: Collection
+  months: Array<string>
+  search: ListSearch
+}) {
+  const navigate = useNavigate()
+  const options =
+    search.month && !months.includes(search.month)
+      ? [search.month, ...months].sort((a, b) => b.localeCompare(a))
+      : months
+
+  return (
+    <div className="ad-month-filter">
+      <Calendar aria-hidden />
+      <select
+        className="ad-select"
+        aria-label="Filter by month"
+        value={search.month ?? ""}
+        onChange={(event) => {
+          const nextMonth = event.target.value || undefined
+          void navigate({
+            to: "/admin/$collection",
+            params: { collection: collection.id },
+            search: { ...search, month: nextMonth, page: undefined },
+            replace: true,
+          })
+        }}
+      >
+        <option value="">All time</option>
+        {options.map((month) => (
+          <option key={month} value={month}>
+            {formatMonthLabel(month)}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
 
 /** The first and last page, and a window around the current one. */
 function pageWindow(page: number, count: number) {

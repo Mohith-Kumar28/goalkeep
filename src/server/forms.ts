@@ -1,9 +1,10 @@
+import type { D1Database } from "cloudflare:workers"
 import { createServerFn } from "@tanstack/react-start"
 import { contact } from "@/content/homepage"
 import { readers } from "@/content/design/newsletter"
 import { detailOptions, likert, scoreQuiz, statementCount } from "@/content/quiz"
 import type { Answer, QuizDetails } from "@/content/quiz"
-import { queryNewsletterEditionById } from "./cms/queries"
+import { queryNewsletterEditionById, resolveNotificationEmails } from "./cms/queries"
 import { contactEmail } from "./contact-email"
 import { addToMailchimp } from "./mailchimp"
 import type { MailchimpEnv } from "./mailchimp"
@@ -102,19 +103,12 @@ function siteOrigin(header: (name: "host") => string | undefined) {
 }
 
 type MailEnv = MailchimpEnv & {
+  DB: D1Database
   RESEND_API_KEY?: string
   CONTACT_EMAIL_FROM?: string
   CONTACT_EMAIL_TO?: string
   QUIZ_EMAIL_FROM?: string
   QUIZ_REPLY_TO?: string
-}
-
-/** Everyone in CONTACT_EMAIL_TO (comma-separated). */
-function teamAddresses(env: MailEnv) {
-  return (env.CONTACT_EMAIL_TO ?? "")
-    .split(",")
-    .map((address) => address.trim())
-    .filter(Boolean)
 }
 
 type Mail = {
@@ -164,8 +158,9 @@ async function sendMail(env: MailEnv, label: string, mail: Mail): Promise<boolea
 
 /** Replying to the email replies to the person who wrote in. */
 async function notifyContact(env: MailEnv, data: Omit<ContactInput, "website">, site: string) {
+  const to = await resolveNotificationEmails(env.DB, env.CONTACT_EMAIL_TO)
   await sendMail(env, "contact", {
-    to: teamAddresses(env),
+    to,
     reply_to: data.email,
     ...contactEmail(data, site),
   })
@@ -221,9 +216,10 @@ export const subscribeNewsletter = createServerFn({ method: "POST" })
     // an audience gets the nonprofit version.
     if (edition) {
       const { getRequestHeader } = await import("@tanstack/react-start/server")
+      const [replyTo] = await resolveNotificationEmails(env.DB, env.CONTACT_EMAIL_TO)
       await sendMail(env, "newsletter edition", {
         to: [data.email],
-        reply_to: teamAddresses(env)[0],
+        reply_to: replyTo,
         ...editionEmail(edition, data.audience?.version ?? "nonprofit", siteOrigin(getRequestHeader)),
       })
     }
@@ -320,11 +316,13 @@ export const submitQuiz = createServerFn({ method: "POST" })
       )
       .run()
 
+    const replyTo =
+      env.QUIZ_REPLY_TO ?? (await resolveNotificationEmails(env.DB, env.CONTACT_EMAIL_TO))[0]
     const [emailed] = await Promise.all([
       sendMail(env, "quiz", {
         from: env.QUIZ_EMAIL_FROM,
         to: [data.email],
-        reply_to: env.QUIZ_REPLY_TO ?? teamAddresses(env)[0],
+        reply_to: replyTo,
         ...quizEmail(data.name, data.organization, score, siteOrigin(getRequestHeader)),
       }),
       addToMailchimp(env, {

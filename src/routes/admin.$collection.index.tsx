@@ -1,10 +1,12 @@
 import { Link, createFileRoute, notFound, useRouterState } from "@tanstack/react-router"
 import { Check, Download, Inbox, X } from "lucide-react"
 import { useState } from "react"
-import { RecordTable, SearchBox } from "@/components/admin/record-table"
+import { MonthFilter, RecordTable, SearchBox, formatMonthLabel } from "@/components/admin/record-table"
 import type { ListSearch } from "@/components/admin/record-table"
 import { listRecords } from "@/server/admin/api"
 import { collectionById } from "@/server/admin/collections"
+
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/
 
 export const Route = createFileRoute("/admin/$collection/")({
   validateSearch: (raw: Record<string, unknown>): ListSearch => {
@@ -12,6 +14,7 @@ export const Route = createFileRoute("/admin/$collection/")({
     return {
       page: page > 1 ? page : undefined,
       q: typeof raw.q === "string" && raw.q.trim() ? raw.q.trim().slice(0, 100) : undefined,
+      month: typeof raw.month === "string" && MONTH_KEY.test(raw.month) ? raw.month : undefined,
       sort: typeof raw.sort === "string" ? raw.sort : undefined,
       dir: raw.dir === "asc" || raw.dir === "desc" ? raw.dir : undefined,
     }
@@ -34,18 +37,23 @@ function CollectionPage() {
   const notice = useRouterState({ select: (s) => (s.location.state as { notice?: string }).notice })
   const [dismissed, setDismissed] = useState(false)
   const searching = Boolean(search.q)
+  const filtering = Boolean(search.q || search.month)
+  const monthLabel = search.month ? formatMonthLabel(search.month) : null
+  const exportHref = `/api/admin/export/${collection.id}.csv${search.month ? `?month=${search.month}` : ""}`
 
   return (
     <>
       <header className="ad-head">
         <div>
           <h1>{collection.label}</h1>
-          <p className="num">{result.total} in total</p>
+          <p className="num">
+            {monthLabel ? `${result.total} in ${monthLabel}` : `${result.total} in total`}
+          </p>
         </div>
         <div className="ad-actions">
-          <a className="dc-btn ad-btn-quiet" href={`/api/admin/export/${collection.id}.csv`} download>
+          <a className="dc-btn ad-btn-quiet" href={exportHref} download>
             <Download aria-hidden />
-            Download CSV
+            {monthLabel ? `Download CSV (${monthLabel})` : "Download CSV"}
           </a>
         </div>
       </header>
@@ -62,7 +70,8 @@ function CollectionPage() {
 
       <div className="ad-toolbar">
         <SearchBox collection={collection} search={search} />
-        {searching && (
+        <MonthFilter collection={collection} months={result.months} search={search} />
+        {filtering && (
           <span className="ad-toolbar-count num" aria-live="polite">
             {result.total} {result.total === 1 ? "match" : "matches"}
           </span>
@@ -75,10 +84,21 @@ function CollectionPage() {
             <Inbox aria-hidden style={{ width: 28, height: 28, color: "var(--gk-blue-deep)" }} />
             {searching ? (
               <>
-                <h2>No {collection.label.toLowerCase()} match “{search.q}”</h2>
+                <h2>
+                  No {collection.label.toLowerCase()} match “{search.q}”
+                  {monthLabel ? ` in ${monthLabel}` : ""}
+                </h2>
                 <p>Search looks at names, emails, organizations and messages. Try fewer words or a different spelling.</p>
                 <Link to="/admin/$collection" params={{ collection: collection.id }} className="dc-btn ad-btn-quiet">
-                  Clear search
+                  {monthLabel ? "Clear filters" : "Clear search"}
+                </Link>
+              </>
+            ) : monthLabel ? (
+              <>
+                <h2>No {collection.label.toLowerCase()} in {monthLabel}</h2>
+                <p>Nothing was submitted in this month. Switch back to All time to view all records.</p>
+                <Link to="/admin/$collection" params={{ collection: collection.id }} className="dc-btn ad-btn-quiet">
+                  Show all time
                 </Link>
               </>
             ) : (

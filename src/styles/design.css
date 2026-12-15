@@ -1054,8 +1054,9 @@ button.dc-btn {
 
 /* ── Announcement banner ──────────────────────────────────────────────── */
 .dc-banner {
-  background: #1e3266;
-  color: #ffffff;
+  background: #eac452;
+  color: #14131a;
+  border-bottom: 1px solid #cfa72f;
   font-family: "Nunito Sans Variable", "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
   line-height: 1.4;
@@ -1069,13 +1070,13 @@ button.dc-btn {
   display: inline-block;
   padding: 10px 0;
   margin: -10px 0;
-  color: #ffffff;
+  color: #1e3266;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .dc-banner a:hover {
-  color: #eac452;
+  color: #14131a;
 }
 .dc-banner-ticker {
   overflow: hidden;
@@ -1103,7 +1104,7 @@ button.dc-btn {
   width: 5px;
   height: 5px;
   border-radius: 999px;
-  background: #eac452;
+  background: #1e3266;
   flex: none;
 }
 @keyframes dc-banner-scroll {

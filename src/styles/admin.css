@@ -403,6 +403,24 @@
 .ad-search .ad-input {
   padding-left: 2.25rem;
 }
+.ad-month-filter {
+  position: relative;
+  flex: 0 1 13.5rem;
+  min-width: 11rem;
+}
+.ad-month-filter svg {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  translate: 0 -50%;
+  color: var(--fg-2);
+  pointer-events: none;
+}
+.ad-month-filter .ad-select {
+  padding-left: 2.25rem;
+}
 .ad-input:hover,
 .ad-select:hover,
 .ad-textarea:hover {
@@ -968,6 +986,48 @@
 }
 
 /* --- CMS sections, editors, media, previews ----------------------------- */
+.ad-notify-card {
+  margin-bottom: var(--sp-5);
+}
+.ad-notify-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ad-notify-title svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--gk-blue-deep);
+}
+.ad-notify-body {
+  padding: var(--sp-4) var(--sp-5);
+}
+.ad-notify-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: stretch;
+}
+.ad-notify-row .ad-input {
+  flex: 1 1 18rem;
+}
+.ad-inline-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--gk-cream);
+  color: var(--fg-2);
+  font-size: var(--fs-xs);
+}
+.ad-inline-hint svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  flex: none;
+  color: var(--gk-blue-deep);
+}
 .ad-section {
   margin-bottom: var(--sp-6);
 }
@@ -1699,8 +1759,9 @@
   font-size: var(--fs-xs);
 }
 .ad-preview-banner {
-  background: var(--gk-navy-deep);
-  color: var(--fg-inverse);
+  background: var(--gk-yellow);
+  color: var(--gk-ink);
+  border: 1px solid var(--gk-yellow-deep);
   border-radius: var(--r-sm);
   padding: 0.625rem var(--sp-4);
   font-size: var(--fs-xs);
@@ -1720,8 +1781,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--gk-yellow);
+  color: var(--gk-navy-deep);
   font-weight: var(--w-bold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .ad-preview-banner-link svg {
   width: 0.8125rem;
@@ -1731,7 +1794,7 @@
   width: 5px;
   height: 5px;
   border-radius: var(--r-pill);
-  background: var(--gk-yellow);
+  background: var(--gk-navy-deep);
 }
 .ad-preview-ticker-track {
   display: flex;

@@ -11,7 +11,8 @@ export const Route = createFileRoute('/api/admin/export/$collection')({
         if (!collection || !(await requestIsAdmin(request))) {
           return new Response('Not found', { status: 404 })
         }
-        return collectionCsv(collection)
+        const month = new URL(request.url).searchParams.get('month')
+        return collectionCsv(collection, month)
       },
     },
   },

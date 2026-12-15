@@ -1,14 +1,123 @@
-import { Link } from "@tanstack/react-router"
-import { ArrowRight, Download } from "lucide-react"
+import { Link, useRouter } from "@tanstack/react-router"
+import { ArrowRight, Check, Download, Mail } from "lucide-react"
+import { useEffect, useState } from "react"
+import type { FormEvent } from "react"
 import { collections } from "@/server/admin/collections"
 import type { OverviewResult } from "@/server/admin/api"
+import { adminSaveNotificationEmail } from "@/server/cms/admin-api"
 import { CMS_SECTIONS } from "@/server/cms/types"
-import type { CmsCounts } from "@/server/cms/types"
+import type { CmsCounts, CmsNotificationSettings } from "@/server/cms/types"
 import { collectionIcons } from "./collection-icons"
 import { cmsSectionIcons, cmsSectionRoutes, cmsSummaryLine } from "./cms/cms-icons"
+import { FieldError, FormError, StatusNotice } from "./cms/ui"
 import { When, titleOf } from "./format"
 
-export function Overview({ data, cms }: { data: OverviewResult; cms: CmsCounts }) {
+function NotificationEmailCard({ initial }: { initial: CmsNotificationSettings }) {
+  const router = useRouter()
+  const [saved, setSaved] = useState(initial)
+  const [value, setValue] = useState(initial.notificationEmail)
+  const [saving, setSaving] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [notice, setNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    setSaved(initial)
+    setValue(initial.notificationEmail)
+  }, [initial.notificationEmail, initial.fallbackEmail])
+
+  const dirty = value.trim() !== saved.notificationEmail
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    setErrors({})
+    setNotice(null)
+    try {
+      const result = await adminSaveNotificationEmail({ data: { notificationEmail: value } })
+      if (!result.ok) {
+        setErrors(result.errors)
+        return
+      }
+      setSaved(result.item)
+      setValue(result.item.notificationEmail)
+      setNotice(
+        result.item.notificationEmail
+          ? "Saved notification email."
+          : "Cleared custom address. Notifications will use the default email.",
+      )
+      await router.invalidate()
+    } catch {
+      setErrors({ _form: "Could not save notification email. Try again." })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="ad-card ad-notify-card" aria-labelledby="notification-email-heading">
+      <div className="ad-card-head">
+        <h2 id="notification-email-heading" className="ad-notify-title">
+          <Mail aria-hidden />
+          Notification email
+        </h2>
+        <span className="ad-chip" data-tone={saved.notificationEmail ? "teal" : undefined}>
+          {saved.notificationEmail ? "Custom" : "Default"}
+        </span>
+      </div>
+      <form className="ad-notify-body" onSubmit={onSubmit} noValidate>
+        <StatusNotice message={notice} onDismiss={() => setNotice(null)} />
+        <FormError message={errors._form} />
+        <div className="ad-field">
+          <label className="ad-label" htmlFor="notification-email">
+            Send form notifications to
+          </label>
+          <div className="ad-notify-row">
+            <input
+              id="notification-email"
+              type="text"
+              className="ad-input"
+              value={value}
+              maxLength={500}
+              placeholder={saved.fallbackEmail || "team@goalkeep.org"}
+              aria-invalid={Boolean(errors.notificationEmail)}
+              aria-describedby="notification-email-hint"
+              onChange={(event) => {
+                setValue(event.target.value)
+                if (errors.notificationEmail) setErrors((prev) => ({ ...prev, notificationEmail: "" }))
+              }}
+            />
+            <button
+              type="submit"
+              className="dc-btn dc-btn-primary"
+              disabled={saving || !dirty}
+            >
+              <Check aria-hidden />
+              {saving ? "Saving…" : "Save"}
+            </button>
+          </div>
+          <FieldError message={errors.notificationEmail} />
+          <span id="notification-email-hint" className="ad-hint">
+            Separate multiple addresses with commas.{" "}
+            {saved.fallbackEmail
+              ? `Leave blank to use the default (${saved.fallbackEmail}).`
+              : "Leave blank to use the default environment recipient."}
+          </span>
+        </div>
+      </form>
+    </section>
+  )
+}
+
+export function Overview({
+  data,
+  cms,
+  notifications,
+}: {
+  data: OverviewResult
+  cms: CmsCounts
+  notifications: CmsNotificationSettings
+}) {
   const feed = data.collections
     .flatMap((entry) => entry.latest.map((row) => ({ id: entry.id, row })))
     .sort((a, b) => String(b.row.created_at).localeCompare(String(a.row.created_at)))
@@ -50,6 +159,8 @@ export function Overview({ data, cms }: { data: OverviewResult; cms: CmsCounts }
           )
         })}
       </div>
+
+      <NotificationEmailCard initial={notifications} />
 
       <section className="ad-section" aria-labelledby="website-content-heading">
         <div className="ad-section-head">
