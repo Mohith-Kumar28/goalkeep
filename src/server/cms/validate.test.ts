@@ -3,6 +3,7 @@ import { defaultProgramBadge, formatReadableDate, programBadge } from './types'
 import {
   MAX_MEDIA_BYTES,
   isSafeUrl,
+  parseAnalyticsSettings,
   parseBannerItemInput,
   parseBlogPostInput,
   parseCaseStudyInput,
@@ -573,6 +574,33 @@ describe('parseNotificationEmail', () => {
     const bad = parseNotificationEmail('good@goalkeep.org, not-an-email')
     expect(bad.ok).toBe(false)
     if (!bad.ok) expect(bad.errors.notificationEmail).toContain('not-an-email')
+  })
+})
+
+describe('parseAnalyticsSettings', () => {
+  it('accepts blank or valid GA4 and LinkedIn Insight Tag IDs', () => {
+    expect(parseAnalyticsSettings({ gaMeasurementId: '', linkedinPartnerId: '' })).toEqual({
+      ok: true,
+      value: { gaMeasurementId: '', linkedinPartnerId: '' },
+    })
+    expect(
+      parseAnalyticsSettings({ gaMeasurementId: 'g-ab12cd34ef', linkedinPartnerId: '7654321' }),
+    ).toEqual({
+      ok: true,
+      value: { gaMeasurementId: 'G-AB12CD34EF', linkedinPartnerId: '7654321' },
+    })
+  })
+
+  it('rejects malformed or script-injected IDs', () => {
+    const bad = parseAnalyticsSettings({
+      gaMeasurementId: 'G-123"><script>',
+      linkedinPartnerId: 'abc123',
+    })
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) {
+      expect(bad.errors.gaMeasurementId).toBeDefined()
+      expect(bad.errors.linkedinPartnerId).toBeDefined()
+    }
   })
 })
 

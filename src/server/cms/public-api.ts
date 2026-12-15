@@ -20,7 +20,13 @@ import type { CmsProgramDate, CmsSiteConfig } from './types'
 const getDb = async () => (await import('cloudflare:workers')).env.DB
 
 export const getSiteConfig = createServerFn({ method: 'GET' }).handler(
-  async (): Promise<CmsSiteConfig> => queryPublicSiteConfig(await getDb()),
+  async (): Promise<CmsSiteConfig> => {
+    const { env } = await import('cloudflare:workers')
+    return queryPublicSiteConfig(env.DB, {
+      gaMeasurementId: env.GA_MEASUREMENT_ID,
+      linkedinPartnerId: env.LINKEDIN_PARTNER_ID,
+    })
+  },
 )
 
 export type HomeContent = {

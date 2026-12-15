@@ -8,7 +8,7 @@ import { queryNewsletterEditionById, resolveNotificationEmails } from "./cms/que
 import { contactEmail } from "./contact-email"
 import { addToMailchimp } from "./mailchimp"
 import type { MailchimpEnv } from "./mailchimp"
-import { editionEmail } from "./newsletter-email"
+import { editionEmail, newsletterSignupNotificationEmail } from "./newsletter-email"
 import { quizEmail } from "./quiz-email"
 
 /**
@@ -214,14 +214,42 @@ export const subscribeNewsletter = createServerFn({ method: "POST" })
     // effort: the address is already stored, so the email cannot fail the
     // sign-up. Most of each edition is shared, so a reader who didn't pick
     // an audience gets the nonprofit version.
+    const { getRequestHeader } = await import("@tanstack/react-start/server")
+    const origin = siteOrigin(getRequestHeader)
+    const teamRecipients = await resolveNotificationEmails(env.DB, env.CONTACT_EMAIL_TO)
+    const mailTasks: Array<Promise<boolean>> = []
+
     if (edition) {
-      const { getRequestHeader } = await import("@tanstack/react-start/server")
-      const [replyTo] = await resolveNotificationEmails(env.DB, env.CONTACT_EMAIL_TO)
-      await sendMail(env, "newsletter edition", {
-        to: [data.email],
-        reply_to: replyTo,
-        ...editionEmail(edition, data.audience?.version ?? "nonprofit", siteOrigin(getRequestHeader)),
-      })
+      mailTasks.push(
+        sendMail(env, "newsletter edition", {
+          to: [data.email],
+          reply_to: teamRecipients[0],
+          ...editionEmail(edition, data.audience?.version ?? "nonprofit", origin),
+        }),
+      )
+    }
+
+    if (teamRecipients.length > 0) {
+      mailTasks.push(
+        sendMail(env, "newsletter team notification", {
+          to: teamRecipients,
+          reply_to: data.email,
+          ...newsletterSignupNotificationEmail(
+            {
+              email: data.email,
+              name: data.name,
+              organization: data.organization,
+              audience: data.audience?.label ?? null,
+              editionMonth: edition?.month ?? null,
+            },
+            origin,
+          ),
+        }),
+      )
+    }
+
+    if (mailTasks.length > 0) {
+      await Promise.all(mailTasks)
     }
 
     return { ok: true }
@@ -316,14 +344,14 @@ export const submitQuiz = createServerFn({ method: "POST" })
       )
       .run()
 
-    const replyTo =
-      env.QUIZ_REPLY_TO ?? (await resolveNotificationEmails(env.DB, env.CONTACT_EMAIL_TO))[0]
+    const teamRecipients = await resolveNotificationEmails(env.DB, env.CONTACT_EMAIL_TO)
+    const replyTo = teamRecipients[0] ?? env.QUIZ_REPLY_TO
     const [emailed] = await Promise.all([
       sendMail(env, "quiz", {
         from: env.QUIZ_EMAIL_FROM,
         to: [data.email],
         reply_to: replyTo,
-        ...quizEmail(data.name, data.organization, score, siteOrigin(getRequestHeader)),
+        ...quizEmail(data.name, data.organization, score, siteOrigin(getRequestHeader), replyTo),
       }),
       addToMailchimp(env, {
         email: data.email,

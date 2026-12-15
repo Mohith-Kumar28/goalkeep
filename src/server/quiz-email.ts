@@ -28,7 +28,14 @@ function tile(id: DomainId, title: string, total: number, max: number) {
 }
 
 
-export function quizEmail(name: string, organization: string, score: QuizScore, site?: string) {
+export function quizEmail(
+  name: string,
+  organization: string,
+  score: QuizScore,
+  site?: string,
+  contactAddress?: string,
+) {
+  const contact = contactAddress?.trim() || CONTACT
   const persona = `Data ${score.persona.label}`
   const subject = `You are a ${persona}: your data culture quiz results`
   const first = escape(name.split(/\s+/)[0] ?? name)
@@ -46,10 +53,10 @@ export function quizEmail(name: string, organization: string, score: QuizScore, 
       `<div style="font:800 19px/26px ${FONT};color:${INK};margin-bottom:14px;">Build a data culture that lasts</div>
       ${paragraph(`Would you like to learn how to cultivate a sustainable data culture in your organization? Goalkeep offers the &ldquo;Data-Culture Rubric&rdquo; to all its clients. The rubric is a comprehensive assessment that evaluates various aspects of your organization's data-culture ecosystem.`)}
       ${paragraph(`Through a series of thought-provoking questions, our rubric delves into the depth of your organization's data culture, providing you with a clear understanding of its strengths and areas that require improvement.`)}
-      ${paragraph(`To embark on this transformative journey of becoming a data-driven trailblazer, or to speak about taking a more in-depth data culture quiz for your entire team, simply reach out to us at <a href="mailto:${CONTACT}" style="color:${BLUE};font-weight:700;">${CONTACT}</a>.`, true)}`,
+      ${paragraph(`To embark on this transformative journey of becoming a data-driven trailblazer, or to speak about taking a more in-depth data culture quiz for your entire team, simply reach out to us at <a href="mailto:${escape(contact)}" style="color:${BLUE};font-weight:700;">${escape(contact)}</a>.`, true)}`,
       "34px 40px 0",
     ),
-    section(button(`mailto:${CONTACT}?subject=${encodeURIComponent(`Our data culture quiz results (${persona})`)}`, "Let&rsquo;s talk &rarr;", "gold"), "26px 40px 36px"),
+    section(button(`mailto:${encodeURIComponent(contact)}?subject=${encodeURIComponent(`Our data culture quiz results (${persona})`)}`, "Let&rsquo;s talk &rarr;", "gold"), "26px 40px 36px"),
   ].join("")
 
   const html = emailDocument({
@@ -80,7 +87,7 @@ export function quizEmail(name: string, organization: string, score: QuizScore, 
     "",
     "Through a series of thought-provoking questions, our rubric delves into the depth of your organization's data culture, providing you with a clear understanding of its strengths and areas that require improvement.",
     "",
-    `To embark on this transformative journey of becoming a data-driven trailblazer, or to speak about taking a more in-depth data culture quiz for your entire team, simply reach out to us at ${CONTACT}.`,
+    `To embark on this transformative journey of becoming a data-driven trailblazer, or to speak about taking a more in-depth data culture quiz for your entire team, simply reach out to us at ${contact}.`,
     "",
     "Let's talk!",
   ].join("\n")

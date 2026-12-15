@@ -551,6 +551,7 @@ export function CaseStudyEditor({
                   aria-invalid={Boolean(errors.headlineEm)}
                   onChange={(e) => setDraft((prev) => ({ ...prev, headlineEm: e.target.value }))}
                 />
+                <span className="ad-hint">Shown as the highlighted italic phrase at the end of the headline.</span>
                 <FieldError message={errors.headlineEm} />
               </div>
             </div>
@@ -632,6 +633,9 @@ export function CaseStudyEditor({
                     }))
                   }
                 />
+                <span className="ad-hint">
+                  Leave blank to automatically show the listing card summary on mobile.
+                </span>
                 <FieldError message={errors["card.mobileSummary"]} />
               </div>
             </div>

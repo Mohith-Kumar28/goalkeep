@@ -1,4 +1,5 @@
 import { ArrowIcon, ContactBand, Cta, DesignHero, DesignPage, ExploreMore, ctaClass } from '@/components/design'
+import { SiteLink } from '@/components/design/site-link'
 import { literacyContent } from '@/content/design/literacy'
 import { programBadge } from '@/server/cms/types'
 import type { CmsProgramDate } from '@/server/cms/types'
@@ -26,12 +27,13 @@ export function LiteracyPage({
 } = {}) {
   const badgeText = dates ? programBadge(dates) : hero.badge
   const primaryLabel = dates?.primaryCtaLabel || hero.primary
-  const externalApplyUrl =
-    dates?.applyUrl && /^https?:\/\//i.test(dates.applyUrl) ? dates.applyUrl : null
+  const applyUrl = dates?.applyUrl ? dates.applyUrl.trim() : '#contact'
+  const isExternalApply = /^https?:\/\//i.test(applyUrl)
+  const isRouteApply = applyUrl.startsWith('/')
   const contactCtas = contact.ctas.map((label, index) =>
     index === 0
-      ? externalApplyUrl
-        ? { label: primaryLabel, href: externalApplyUrl }
+      ? isExternalApply || isRouteApply
+        ? { label: primaryLabel, href: applyUrl }
         : { label: primaryLabel }
       : { label },
   )
@@ -52,9 +54,9 @@ export function LiteracyPage({
         }
         actions={
           <>
-            {externalApplyUrl ? (
+            {isExternalApply ? (
               <a
-                href={externalApplyUrl}
+                href={applyUrl}
                 className={ctaClass('accent')}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -62,6 +64,11 @@ export function LiteracyPage({
                 {primaryLabel}
                 <ArrowIcon />
               </a>
+            ) : isRouteApply ? (
+              <SiteLink href={applyUrl} className={ctaClass('accent')}>
+                {primaryLabel}
+                <ArrowIcon />
+              </SiteLink>
             ) : (
               <Cta intent={primaryLabel} arrow>
                 {primaryLabel}

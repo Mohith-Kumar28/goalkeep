@@ -8,6 +8,7 @@ import {
   deleteMedia,
   deletePartner,
   deleteTeamMember,
+  getAnalyticsSettings,
   getBlogPostById,
   getCaseStudyById,
   getCounts,
@@ -28,6 +29,7 @@ import {
   reorderEditions,
   reorderPartners,
   reorderTeamMembers,
+  saveAnalyticsSettings,
   saveBannerItem,
   saveBlogPost,
   saveCaseStudy,
@@ -39,6 +41,7 @@ import {
   saveTeamMember,
 } from './queries'
 import type {
+  CmsAnalyticsSettings,
   CmsBannerItem,
   CmsBlogPost,
   CmsCaseStudy,
@@ -119,6 +122,39 @@ export const adminSaveNotificationEmail = createServerFn({ method: 'POST' })
       item: {
         notificationEmail: saved.item.notificationEmail,
         fallbackEmail: env.CONTACT_EMAIL_TO ?? '',
+      },
+    }
+  })
+
+export const adminGetAnalyticsSettings = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<CmsAnalyticsSettings> => {
+    await requireAdmin()
+    const { env } = await import('cloudflare:workers')
+    const current = await getAnalyticsSettings(env.DB)
+    return {
+      ...current,
+      fallbackGaMeasurementId: env.GA_MEASUREMENT_ID ?? '',
+      fallbackLinkedinPartnerId: env.LINKEDIN_PARTNER_ID ?? '',
+    }
+  },
+)
+
+export const adminSaveAnalyticsSettings = createServerFn({ method: 'POST' })
+  .validator((input: { gaMeasurementId: string; linkedinPartnerId: string }) => ({
+    gaMeasurementId: typeof input.gaMeasurementId === 'string' ? input.gaMeasurementId : '',
+    linkedinPartnerId: typeof input.linkedinPartnerId === 'string' ? input.linkedinPartnerId : '',
+  }))
+  .handler(async ({ data }): Promise<SaveResult<CmsAnalyticsSettings>> => {
+    await requireAdmin()
+    const { env } = await import('cloudflare:workers')
+    const saved = await saveAnalyticsSettings(env.DB, data)
+    if (!saved.ok) return saved
+    return {
+      ok: true,
+      item: {
+        ...saved.item,
+        fallbackGaMeasurementId: env.GA_MEASUREMENT_ID ?? '',
+        fallbackLinkedinPartnerId: env.LINKEDIN_PARTNER_ID ?? '',
       },
     }
   })

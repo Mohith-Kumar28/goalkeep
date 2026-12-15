@@ -245,6 +245,13 @@ export type CmsNotificationSettings = {
   fallbackEmail: string
 }
 
+export type CmsAnalyticsSettings = {
+  gaMeasurementId: string
+  linkedinPartnerId: string
+  fallbackGaMeasurementId: string
+  fallbackLinkedinPartnerId: string
+}
+
 export type CmsMediaCategory = 'case-studies' | 'team' | 'partners' | 'editorial' | 'site'
 
 export type CmsMediaItem = {
@@ -273,6 +280,8 @@ export type CmsCounts = {
 export type CmsSiteConfig = {
   bannerItems: Array<CmsBannerItem>
   blogLive: boolean
+  gaMeasurementId: string
+  linkedinPartnerId: string
 }
 
 export type SaveResult<T> =

@@ -56,3 +56,58 @@ export function editionEmail(edition: Edition, audience: Audience, site?: string
 
   return { subject, html, text }
 }
+
+export function newsletterSignupNotificationEmail(
+  subscriber: {
+    email: string
+    name: string | null
+    organization: string | null
+    audience: string | null
+    editionMonth: string | null
+  },
+  site?: string,
+) {
+  const email = escape(subscriber.email)
+  const name = subscriber.name ? escape(subscriber.name) : "—"
+  const organization = subscriber.organization ? escape(subscriber.organization) : "—"
+  const audience = subscriber.audience ? escape(subscriber.audience) : "—"
+  const edition = subscriber.editionMonth ? escape(subscriber.editionMonth) : "General sign-up"
+  const subject = `New newsletter subscriber: ${subscriber.name ? `${subscriber.name} (${subscriber.email})` : subscriber.email}`
+
+  const body = [
+    section(
+      `<div style="padding:18px 20px;background:${BLUE_TINT};border-radius:12px;font:400 15px/24px ${FONT};color:${INK};">
+        <div><strong>Email:</strong> ${email}</div>
+        <div><strong>Name:</strong> ${name}</div>
+        <div><strong>Organisation:</strong> ${organization}</div>
+        <div><strong>Reader type:</strong> ${audience}</div>
+        <div><strong>Source:</strong> ${edition}</div>
+      </div>`,
+      "28px 40px 32px",
+    ),
+  ].join("")
+
+  const html = emailDocument({
+    subject,
+    preheader: `${subscriber.email} subscribed to The Keep-Up.`,
+    header: {
+      eyebrow: "New newsletter sign-up",
+      title: accent("The Keep-Up"),
+    },
+    body,
+    footer: "Sent automatically by the Goalkeep website. The subscriber is also saved in the admin dashboard.",
+    site,
+  })
+
+  const text = [
+    "New newsletter sign-up for The Keep-Up",
+    "",
+    `Email:        ${subscriber.email}`,
+    `Name:         ${subscriber.name ?? "—"}`,
+    `Organisation: ${subscriber.organization ?? "—"}`,
+    `Reader type:  ${subscriber.audience ?? "—"}`,
+    `Source:       ${subscriber.editionMonth ?? "General sign-up"}`,
+  ].join("\n")
+
+  return { subject, html, text }
+}

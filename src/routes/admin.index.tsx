@@ -9,7 +9,12 @@ export const Route = createFileRoute("/admin/")({ component: AdminHome })
 function AdminHome() {
   const data = layout.useLoaderData()
   return data ? (
-    <Overview data={data.overview} cms={data.cms} notifications={data.notifications} />
+    <Overview
+      data={data.overview}
+      cms={data.cms}
+      notifications={data.notifications}
+      analytics={data.analytics}
+    />
   ) : (
     <LoginScreen />
   )

@@ -1,3 +1,4 @@
+import type { env as WorkerEnv } from "cloudflare:workers"
 import { collections, csvFields } from "./admin/collections"
 import type { Collection, CollectionId } from "./admin/collections"
 
@@ -47,11 +48,11 @@ function cell(value: unknown) {
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-const WORKERS_MODULE: string = "cloudflare:workers"
+const workersModuleSpecifier = () => "cloudflare:workers"
 
 const workerEnv = async () =>
   (
-    (await import(/* @vite-ignore */ WORKERS_MODULE)) as typeof import("cloudflare:workers")
+    (await import(/* @vite-ignore */ workersModuleSpecifier())) as { env: typeof WorkerEnv }
   ).env
 
 export async function collectionCsv(collection: Collection, month?: string | null) {

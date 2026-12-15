@@ -1,12 +1,12 @@
 import { Link, useRouter } from "@tanstack/react-router"
-import { ArrowRight, Check, Download, Mail } from "lucide-react"
+import { ArrowRight, BarChart3, Check, Download, Mail } from "lucide-react"
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { collections } from "@/server/admin/collections"
 import type { OverviewResult } from "@/server/admin/api"
-import { adminSaveNotificationEmail } from "@/server/cms/admin-api"
+import { adminSaveAnalyticsSettings, adminSaveNotificationEmail } from "@/server/cms/admin-api"
 import { CMS_SECTIONS } from "@/server/cms/types"
-import type { CmsCounts, CmsNotificationSettings } from "@/server/cms/types"
+import type { CmsAnalyticsSettings, CmsCounts, CmsNotificationSettings } from "@/server/cms/types"
 import { collectionIcons } from "./collection-icons"
 import { cmsSectionIcons, cmsSectionRoutes, cmsSummaryLine } from "./cms/cms-icons"
 import { FieldError, FormError, StatusNotice } from "./cms/ui"
@@ -109,14 +109,135 @@ function NotificationEmailCard({ initial }: { initial: CmsNotificationSettings }
   )
 }
 
+export function AnalyticsTagsCard({ initial }: { initial: CmsAnalyticsSettings }) {
+  const router = useRouter()
+  const [saved, setSaved] = useState(initial)
+  const [gaId, setGaId] = useState(initial.gaMeasurementId)
+  const [liId, setLiId] = useState(initial.linkedinPartnerId)
+  const [saving, setSaving] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [notice, setNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    setSaved(initial)
+    setGaId(initial.gaMeasurementId)
+    setLiId(initial.linkedinPartnerId)
+  }, [
+    initial.gaMeasurementId,
+    initial.linkedinPartnerId,
+    initial.fallbackGaMeasurementId,
+    initial.fallbackLinkedinPartnerId,
+  ])
+
+  const dirty = gaId.trim() !== saved.gaMeasurementId || liId.trim() !== saved.linkedinPartnerId
+  const activeCount =
+    Number(Boolean(saved.gaMeasurementId || saved.fallbackGaMeasurementId)) +
+    Number(Boolean(saved.linkedinPartnerId || saved.fallbackLinkedinPartnerId))
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (saving) return
+    setSaving(true)
+    setErrors({})
+    setNotice(null)
+    try {
+      const result = await adminSaveAnalyticsSettings({
+        data: { gaMeasurementId: gaId, linkedinPartnerId: liId },
+      })
+      if (!result.ok) {
+        setErrors(result.errors)
+        return
+      }
+      setSaved(result.item)
+      setGaId(result.item.gaMeasurementId)
+      setLiId(result.item.linkedinPartnerId)
+      setNotice("Saved analytics tags.")
+      await router.invalidate()
+    } catch {
+      setErrors({ _form: "Could not save analytics tags. Try again." })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="ad-card ad-notify-card" aria-labelledby="analytics-tags-heading">
+      <div className="ad-card-head">
+        <h2 id="analytics-tags-heading" className="ad-notify-title">
+          <BarChart3 aria-hidden />
+          Analytics &amp; tracking tags
+        </h2>
+        <span className="ad-chip" data-tone={activeCount > 0 ? "teal" : undefined}>
+          {activeCount > 0 ? `${activeCount} active` : "Not set"}
+        </span>
+      </div>
+      <form className="ad-notify-body" onSubmit={onSubmit} noValidate>
+        <StatusNotice message={notice} onDismiss={() => setNotice(null)} />
+        <FormError message={errors._form} />
+        <div className="ad-grid-2">
+          <div className="ad-field">
+            <label className="ad-label" htmlFor="ga-measurement-id">
+              Google Analytics Measurement ID
+            </label>
+            <input
+              id="ga-measurement-id"
+              type="text"
+              className="ad-input"
+              value={gaId}
+              maxLength={40}
+              placeholder={saved.fallbackGaMeasurementId || "G-XXXXXXXXXX"}
+              aria-invalid={Boolean(errors.gaMeasurementId)}
+              onChange={(event) => {
+                setGaId(event.target.value)
+                if (errors.gaMeasurementId) setErrors((prev) => ({ ...prev, gaMeasurementId: "" }))
+              }}
+            />
+            <FieldError message={errors.gaMeasurementId} />
+          </div>
+          <div className="ad-field">
+            <label className="ad-label" htmlFor="linkedin-partner-id">
+              LinkedIn Insight Tag Partner ID
+            </label>
+            <input
+              id="linkedin-partner-id"
+              type="text"
+              className="ad-input"
+              value={liId}
+              maxLength={30}
+              placeholder={saved.fallbackLinkedinPartnerId || "1234567"}
+              aria-invalid={Boolean(errors.linkedinPartnerId)}
+              onChange={(event) => {
+                setLiId(event.target.value)
+                if (errors.linkedinPartnerId) setErrors((prev) => ({ ...prev, linkedinPartnerId: "" }))
+              }}
+            />
+            <FieldError message={errors.linkedinPartnerId} />
+          </div>
+        </div>
+        <div className="ad-notify-row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+          <span className="ad-hint">
+            Loaded on public pages only (never in admin). Leave blank to disable or use the environment default.
+          </span>
+          <button type="submit" className="dc-btn dc-btn-primary" disabled={saving || !dirty}>
+            <Check aria-hidden />
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </form>
+    </section>
+  )
+}
+
 export function Overview({
   data,
   cms,
   notifications,
+  analytics,
 }: {
   data: OverviewResult
   cms: CmsCounts
   notifications: CmsNotificationSettings
+  analytics: CmsAnalyticsSettings
 }) {
   const feed = data.collections
     .flatMap((entry) => entry.latest.map((row) => ({ id: entry.id, row })))
@@ -161,6 +282,8 @@ export function Overview({
       </div>
 
       <NotificationEmailCard initial={notifications} />
+
+      <AnalyticsTagsCard initial={analytics} />
 
       <section className="ad-section" aria-labelledby="website-content-heading">
         <div className="ad-section-head">

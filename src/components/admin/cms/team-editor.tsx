@@ -363,7 +363,7 @@ export function TeamEditor({ initialTeam }: { initialTeam: Array<CmsTeamMember> 
                   checked={draft.visible}
                   onChange={(visible) => setDraft((prev) => ({ ...prev, visible }))}
                   label="Visible on the About page"
-                  hint="Uncheck to hide a profile without removing it."
+                  hint="When hidden, this member does not appear anywhere on the public website (kept here as a draft)."
                 />
               </div>
 

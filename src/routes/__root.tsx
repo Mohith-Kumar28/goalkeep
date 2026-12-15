@@ -57,7 +57,12 @@ export const Route = createRootRoute({
     } catch {
       return {
         origin: getOrigin(),
-        siteConfig: { bannerItems: [], blogLive: defaultBlogLive } satisfies CmsSiteConfig,
+        siteConfig: {
+          bannerItems: [],
+          blogLive: defaultBlogLive,
+          gaMeasurementId: "",
+          linkedinPartnerId: "",
+        } satisfies CmsSiteConfig,
       }
     }
   },
@@ -133,10 +138,32 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const loaderData: { origin: string; siteConfig?: CmsSiteConfig } | undefined = Route.useLoaderData()
   const bannerItems = loaderData?.siteConfig?.bannerItems ?? []
   const blogLive = loaderData?.siteConfig?.blogLive ?? defaultBlogLive
+  const gaMeasurementId = loaderData?.siteConfig?.gaMeasurementId ?? ""
+  const linkedinPartnerId = loaderData?.siteConfig?.linkedinPartnerId ?? ""
   return (
     <html lang="en">
       <head>
         <HeadContent />
+        {!inAdmin && gaMeasurementId && (
+          <>
+            <script
+              async
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
+            />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(gaMeasurementId)});`,
+              }}
+            />
+          </>
+        )}
+        {!inAdmin && linkedinPartnerId && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `_linkedin_partner_id=${JSON.stringify(linkedinPartnerId)};window._linkedin_data_partner_ids=window._linkedin_data_partner_ids||[];window._linkedin_data_partner_ids.push(_linkedin_partner_id);(function(l){if(!l){window.lintrk=function(a,b){window.lintrk.q.push([a,b])};window.lintrk.q=[]}var s=document.getElementsByTagName("script")[0];var b=document.createElement("script");b.type="text/javascript";b.async=true;b.src="https://snap.licdn.com/li.lms-analytics/insight.min.js";s.parentNode.insertBefore(b,s);})(window.lintrk);`,
+            }}
+          />
+        )}
       </head>
       <body>
         <a

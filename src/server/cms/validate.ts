@@ -324,7 +324,7 @@ export function sanitizeRichHtml(input: string): string {
     const openMatch = /^<\s*([a-zA-Z0-9]+)(\s[^>]*)?\/?\s*>$/i.exec(tag)
     if (!openMatch) return ''
     const name = openMatch[1].toLowerCase()
-    const attrs = openMatch[2] ?? ''
+    const attrs = (openMatch[2] as string | undefined) ?? ''
 
     if (name === 'a') {
       const rawHref = extractAttr(attrs, 'href')
@@ -415,6 +415,31 @@ export function parseNotificationEmail(raw: unknown): ParseResult<string> {
     }
   }
   return { ok: true, value: [...new Set(parts)].join(', ') }
+}
+
+const GA_MEASUREMENT_ID = /^G-[A-Z0-9]{4,20}$/i
+const LINKEDIN_PARTNER_ID = /^\d{4,15}$/
+
+export function parseAnalyticsSettings(raw: unknown): ParseResult<{
+  gaMeasurementId: string
+  linkedinPartnerId: string
+}> {
+  if (!isRecord(raw)) {
+    return { ok: false, errors: { _form: 'Invalid analytics settings payload.' } }
+  }
+  const errors: Record<string, string> = {}
+  const gaMeasurementId = readString(raw.gaMeasurementId).toUpperCase()
+  const linkedinPartnerId = readString(raw.linkedinPartnerId)
+
+  if (gaMeasurementId && !GA_MEASUREMENT_ID.test(gaMeasurementId)) {
+    errors.gaMeasurementId = 'Use a GA4 Measurement ID such as G-XXXXXXXXXX.'
+  }
+  if (linkedinPartnerId && !LINKEDIN_PARTNER_ID.test(linkedinPartnerId)) {
+    errors.linkedinPartnerId = 'Enter the numeric LinkedIn Insight Tag Partner ID.'
+  }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors }
+  return { ok: true, value: { gaMeasurementId, linkedinPartnerId } }
 }
 
 function isValidIsoDate(value: string): boolean {

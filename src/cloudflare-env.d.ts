@@ -39,5 +39,9 @@ declare module "cloudflare:workers" {
     EXPORT_TOKEN?: string
     /** Secret: the admin dashboard's password. Unset, /admin answers 404. */
     ADMIN_PASSWORD?: string
+    /** Optional fallback Google Analytics 4 measurement ID (e.g. "G-XXXXXXXXXX"). */
+    GA_MEASUREMENT_ID?: string
+    /** Optional fallback LinkedIn Insight Tag partner ID (digits only). */
+    LINKEDIN_PARTNER_ID?: string
   }
 }

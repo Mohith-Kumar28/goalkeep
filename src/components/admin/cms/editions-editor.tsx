@@ -325,7 +325,7 @@ export function EditionsEditor({
 
                     <div className="ad-field">
                       <label className="ad-label" htmlFor="ed-key">
-                        Edition key
+                        Edition ID (year &amp; month)
                       </label>
                       <input
                         id="ed-key"

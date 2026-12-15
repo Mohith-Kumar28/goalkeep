@@ -31,6 +31,7 @@ import type {
   SaveResult,
 } from './types'
 import {
+  parseAnalyticsSettings,
   parseBannerItemInput,
   parseBlogPostInput,
   parseCaseStudyInput,
@@ -349,7 +350,10 @@ export function blogPostToPublic(row: CmsBlogPost): Article {
 // Public queries (graceful static fallback if CMS migration hasn't run yet)
 // ---------------------------------------------------------------------------
 
-function staticSiteConfig(): CmsSiteConfig {
+function staticSiteConfig(envFallback?: {
+  gaMeasurementId?: string
+  linkedinPartnerId?: string
+}): CmsSiteConfig {
   return {
     bannerItems: banner.enabled
       ? [
@@ -366,26 +370,48 @@ function staticSiteConfig(): CmsSiteConfig {
         ]
       : [],
     blogLive: defaultBlogLive,
+    gaMeasurementId: envFallback?.gaMeasurementId?.trim() ?? '',
+    linkedinPartnerId: envFallback?.linkedinPartnerId?.trim() ?? '',
   }
 }
 
-export async function queryPublicSiteConfig(db: D1Database): Promise<CmsSiteConfig> {
+export async function queryPublicSiteConfig(
+  db: D1Database,
+  envFallback?: { gaMeasurementId?: string; linkedinPartnerId?: string },
+): Promise<CmsSiteConfig> {
   try {
     await ensureCmsSeeded(db)
-    const [bannersResult, settingRow] = await Promise.all([
+    const [bannersResult, settingsResult] = await Promise.all([
       db
         .prepare(
           'SELECT * FROM cms_banner_items WHERE enabled = 1 ORDER BY sort_order ASC, id ASC',
         )
         .all(),
-      db.prepare("SELECT value FROM cms_settings WHERE key = 'blog_live'").first(),
+      db
+        .prepare(
+          "SELECT key, value FROM cms_settings WHERE key IN ('blog_live', 'ga_measurement_id', 'linkedin_partner_id')",
+        )
+        .all(),
     ])
+    const settingsMap = new Map(
+      settingsResult.results.map((row) => [str(row.key), str(row.value).trim()]),
+    )
+    const blogRaw = settingsMap.get('blog_live')
+    const gaRaw = settingsMap.get('ga_measurement_id') || envFallback?.gaMeasurementId?.trim() || ''
+    const liRaw =
+      settingsMap.get('linkedin_partner_id') || envFallback?.linkedinPartnerId?.trim() || ''
+    const parsedAnalytics = parseAnalyticsSettings({
+      gaMeasurementId: gaRaw,
+      linkedinPartnerId: liRaw,
+    })
     return {
       bannerItems: bannersResult.results.map(rowToBannerItem),
-      blogLive: settingRow ? settingRow.value === '1' : defaultBlogLive,
+      blogLive: blogRaw !== undefined ? blogRaw === '1' : defaultBlogLive,
+      gaMeasurementId: parsedAnalytics.ok ? parsedAnalytics.value.gaMeasurementId : '',
+      linkedinPartnerId: parsedAnalytics.ok ? parsedAnalytics.value.linkedinPartnerId : '',
     }
   } catch {
-    return staticSiteConfig()
+    return staticSiteConfig(envFallback)
   }
 }
 
@@ -595,6 +621,50 @@ export async function resolveNotificationEmails(
     .split(/[,;\n]+/)
     .map((address) => address.trim())
     .filter(Boolean)
+}
+
+export async function getAnalyticsSettings(
+  db: D1Database,
+): Promise<{ gaMeasurementId: string; linkedinPartnerId: string }> {
+  try {
+    await ensureCmsSeeded(db)
+    const { results } = await db
+      .prepare(
+        "SELECT key, value FROM cms_settings WHERE key IN ('ga_measurement_id', 'linkedin_partner_id')",
+      )
+      .all()
+    const map = new Map(results.map((row) => [str(row.key), str(row.value).trim()]))
+    return {
+      gaMeasurementId: map.get('ga_measurement_id') ?? '',
+      linkedinPartnerId: map.get('linkedin_partner_id') ?? '',
+    }
+  } catch {
+    return { gaMeasurementId: '', linkedinPartnerId: '' }
+  }
+}
+
+export async function saveAnalyticsSettings(
+  db: D1Database,
+  raw: unknown,
+): Promise<SaveResult<{ gaMeasurementId: string; linkedinPartnerId: string }>> {
+  await ensureCmsSeeded(db)
+  const parsed = parseAnalyticsSettings(raw)
+  if (!parsed.ok) return parsed
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO cms_settings (key, value, updated_at) VALUES ('ga_measurement_id', ?, ${NOW_SQL})
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .bind(parsed.value.gaMeasurementId),
+    db
+      .prepare(
+        `INSERT INTO cms_settings (key, value, updated_at) VALUES ('linkedin_partner_id', ?, ${NOW_SQL})
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+      )
+      .bind(parsed.value.linkedinPartnerId),
+  ])
+  return { ok: true, item: parsed.value }
 }
 
 export async function getCounts(db: D1Database): Promise<CmsCounts> {

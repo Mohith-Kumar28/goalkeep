@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { ArrowIcon, Cta, ctaClass } from '@/components/design'
+import { SiteLink } from '@/components/design/site-link'
 import { Reveal } from '@/components/primitives/reveal'
 import { literacyContent } from '@/content/design/literacy'
 import type { CmsProgramDate } from '@/server/cms/types'
@@ -15,11 +16,12 @@ export function SkillsSection({ dates }: { dates?: CmsProgramDate } = {}) {
   const skill = skills.items[step]
   const accent = skills.accents[step]
   const ctaLabel = dates?.primaryCtaLabel || skills.cta
-  const externalApplyUrl =
-    dates?.applyUrl && /^https?:\/\//i.test(dates.applyUrl) ? dates.applyUrl : null
-  const finalCta = externalApplyUrl ? (
+  const applyUrl = dates?.applyUrl ? dates.applyUrl.trim() : '#contact'
+  const isExternalApply = /^https?:\/\//i.test(applyUrl)
+  const isRouteApply = applyUrl.startsWith('/')
+  const finalCta = isExternalApply ? (
     <a
-      href={externalApplyUrl}
+      href={applyUrl}
       className={ctaClass('primary')}
       target="_blank"
       rel="noopener noreferrer"
@@ -27,6 +29,11 @@ export function SkillsSection({ dates }: { dates?: CmsProgramDate } = {}) {
       {ctaLabel}
       <ArrowIcon />
     </a>
+  ) : isRouteApply ? (
+    <SiteLink href={applyUrl} className={ctaClass('primary')}>
+      {ctaLabel}
+      <ArrowIcon />
+    </SiteLink>
   ) : (
     <Cta variant="primary" intent={ctaLabel} arrow>
       {ctaLabel}

@@ -16,6 +16,7 @@ import { Route as CareersRouteImport } from './routes/careers'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CustomProjectsRouteImport } from './routes/custom-projects'
 import { Route as PartnerWithUsRouteImport } from './routes/partner-with-us'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WhatWeDoRouteImport } from './routes/what-we-do'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as CaseStudiesIndexRouteImport } from './routes/case-studies/index'
@@ -79,6 +80,11 @@ const CustomProjectsRoute = CustomProjectsRouteImport.update({
 const PartnerWithUsRoute = PartnerWithUsRouteImport.update({
   id: '/partner-with-us',
   path: '/partner-with-us',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WhatWeDoRoute = WhatWeDoRouteImport.update({
@@ -238,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/custom-projects': typeof CustomProjectsRoute
   '/partner-with-us': typeof PartnerWithUsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/what-we-do': typeof WhatWeDoRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/programs/data-literacy': typeof ProgramsDataLiteracyRoute
@@ -275,6 +282,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/custom-projects': typeof CustomProjectsRoute
   '/partner-with-us': typeof PartnerWithUsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/what-we-do': typeof WhatWeDoRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/programs/data-literacy': typeof ProgramsDataLiteracyRoute
@@ -314,6 +322,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/custom-projects': typeof CustomProjectsRoute
   '/partner-with-us': typeof PartnerWithUsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/what-we-do': typeof WhatWeDoRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/programs/data-literacy': typeof ProgramsDataLiteracyRoute
@@ -354,6 +363,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/custom-projects'
     | '/partner-with-us'
+    | '/sitemap.xml'
     | '/what-we-do'
     | '/case-studies/$slug'
     | '/programs/data-literacy'
@@ -391,6 +401,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/custom-projects'
     | '/partner-with-us'
+    | '/sitemap.xml'
     | '/what-we-do'
     | '/case-studies/$slug'
     | '/programs/data-literacy'
@@ -429,6 +440,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/custom-projects'
     | '/partner-with-us'
+    | '/sitemap.xml'
     | '/what-we-do'
     | '/case-studies/$slug'
     | '/programs/data-literacy'
@@ -468,6 +480,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   CustomProjectsRoute: typeof CustomProjectsRoute
   PartnerWithUsRoute: typeof PartnerWithUsRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WhatWeDoRoute: typeof WhatWeDoRoute
   CaseStudiesSlugRoute: typeof CaseStudiesSlugRoute
   ProgramsDataLiteracyRoute: typeof ProgramsDataLiteracyRoute
@@ -536,6 +549,13 @@ declare module '@tanstack/react-router' {
       path: '/partner-with-us'
       fullPath: '/partner-with-us'
       preLoaderRoute: typeof PartnerWithUsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/what-we-do': {
@@ -784,6 +804,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   CustomProjectsRoute: CustomProjectsRoute,
   PartnerWithUsRoute: PartnerWithUsRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   WhatWeDoRoute: WhatWeDoRoute,
   CaseStudiesSlugRoute: CaseStudiesSlugRoute,
   ProgramsDataLiteracyRoute: ProgramsDataLiteracyRoute,

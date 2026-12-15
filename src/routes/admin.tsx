@@ -1,7 +1,7 @@
 import { Outlet, createFileRoute, notFound, redirect } from "@tanstack/react-router"
 import { AdminShell } from "@/components/admin/shell"
 import { adminSession, overview } from "@/server/admin/api"
-import { adminGetNotificationSettings, cmsCounts } from "@/server/cms/admin-api"
+import { adminGetAnalyticsSettings, adminGetNotificationSettings, cmsCounts } from "@/server/cms/admin-api"
 
 /**
  * The admin area. Signed out, only /admin answers (with the login screen);
@@ -20,12 +20,13 @@ export const Route = createFileRoute("/admin")({
   },
   loader: async ({ context }) => {
     if (!context.signedIn) return null
-    const [overviewData, cms, notifications] = await Promise.all([
+    const [overviewData, cms, notifications, analytics] = await Promise.all([
       overview(),
       cmsCounts(),
       adminGetNotificationSettings(),
+      adminGetAnalyticsSettings(),
     ])
-    return { overview: overviewData, cms, notifications }
+    return { overview: overviewData, cms, notifications, analytics }
   },
   component: AdminLayout,
 })
