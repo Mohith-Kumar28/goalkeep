@@ -81,7 +81,8 @@ export type CaseStudy = {
     summary: string
     /** Shorter text for phones; when set it replaces `summary` under 760px. */
     mobileSummary?: string
-    stat: { label: string; value: string }
+    /** Free-form boldable highlight line (`text`), with legacy `value` + `label` fallback. */
+    stat: { label: string; value: string; text?: string }
     /** A study with no photo yet shows its stat on the card instead. */
     cover: ({ kind: 'photo' } & Photo) | { kind: 'stat' }
   }

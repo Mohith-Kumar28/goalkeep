@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { defaultProgramBadge, formatReadableDate, programBadge } from './types'
 import {
   MAX_MEDIA_BYTES,
   isSafeUrl,
@@ -6,10 +7,12 @@ import {
   parseBlogPostInput,
   parseCaseStudyInput,
   parseEditionInput,
+  parseNotificationEmail,
   parsePartnerInput,
   parseProgramDateInput,
   parseTeamMemberInput,
   sanitizeInlineHtml,
+  sanitizeRichHtml,
   slugify,
   validateMediaUpload,
 } from './validate'
@@ -517,5 +520,107 @@ describe('parseBlogPostInput', () => {
     const emptyBody = parseBlogPostInput({ ...validPost, body: [] })
     expect(emptyBody.ok).toBe(false)
     if (!emptyBody.ok) expect(emptyBody.errors.body).toBeDefined()
+  })
+
+  it('accepts and sanitizes richtext blog blocks', () => {
+    const res = parseBlogPostInput({
+      ...validPost,
+      body: [
+        {
+          type: 'richtext',
+          html: '<h2>Section</h2><p>Hello <strong>world</strong> <a href="https://goalkeep.org" onclick="evil()">link</a></p><script>alert(1)</script><table><thead><tr><th colspan="2">Metric</th></tr></thead><tbody><tr><td>A</td><td>B</td></tr></tbody></table><figure><img src="/design/hero.webp" alt="Hero" onerror="bad()"><figcaption>Cap</figcaption></figure><div class="dc-blog-callout evil">Note</div>',
+          docJson: JSON.stringify([{ type: 'h2', children: [{ text: 'Section' }] }]),
+        },
+      ],
+    })
+    expect(res.ok).toBe(true)
+    if (res.ok) {
+      const block = res.value.body[0]
+      expect(block.type).toBe('richtext')
+      if (block.type === 'richtext') {
+        expect(block.html).not.toContain('<script>')
+        expect(block.html).not.toContain('onclick')
+        expect(block.html).not.toContain('onerror')
+        expect(block.html).toContain('<th colspan="2">Metric</th>')
+        expect(block.html).toContain('<div class="dc-blog-callout">Note</div>')
+        expect(block.html).toContain('<img src="/design/hero.webp" alt="Hero" loading="lazy">')
+        expect(block.docJson).toBe(JSON.stringify([{ type: 'h2', children: [{ text: 'Section' }] }]))
+      }
+    }
+  })
+})
+
+describe('sanitizeRichHtml', () => {
+  it('drops unsafe links/images and preserves allowed semantic structure', () => {
+    expect(
+      sanitizeRichHtml(
+        '<h3>Sub</h3><ul><li>One</li></ul><blockquote>Quote</blockquote><img src="javascript:alert(1)" alt="x"><a href="javascript:alert(1)">Bad</a>',
+      ),
+    ).toBe('<h3>Sub</h3><ul><li>One</li></ul><blockquote>Quote</blockquote>Bad')
+  })
+})
+
+describe('parseNotificationEmail', () => {
+  it('accepts blank, single, or comma-separated emails and deduplicates them', () => {
+    expect(parseNotificationEmail('')).toEqual({ ok: true, value: '' })
+    expect(parseNotificationEmail(' Aditya@Goalkeep.org , team@goalkeep.net, aditya@goalkeep.org ')).toEqual({
+      ok: true,
+      value: 'aditya@goalkeep.org, team@goalkeep.net',
+    })
+  })
+
+  it('rejects malformed addresses', () => {
+    const bad = parseNotificationEmail('good@goalkeep.org, not-an-email')
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) expect(bad.errors.notificationEmail).toContain('not-an-email')
+  })
+})
+
+describe('case study rich stat line & program badge', () => {
+  it('accepts free-form boldable stat text without requiring split value/label', () => {
+    const res = parseCaseStudyInput({
+      slug: 'freeform-stat',
+      org: 'Example Org',
+      audience: 'np',
+      service: 'Impact',
+      sectorTags: ['edu'],
+      headlineLead: 'Lead',
+      headlineEm: 'Em',
+      intro: 'Intro',
+      card: {
+        title: 'Title',
+        summary: 'Summary',
+        stat: { value: '', label: '', text: 'Cut reporting time by <strong>50%</strong><script>x()</script>' },
+        cover: { kind: 'stat' },
+      },
+      hero: { kind: 'stat' },
+      background: { aside: { kind: 'panel', quote: 'Quote' }, paragraphs: ['P'], points: [] },
+      steps: [{ title: 'Step', body: 'Body', image: { kind: 'placeholder', label: 'Soon' } }],
+      outcomes: { lead: 'Lead', cards: [{ tone: 'blue', title: 'Card', items: ['Item'] }] },
+      reinforced: ['Takeaway'],
+    })
+    expect(res.ok).toBe(true)
+    if (res.ok) {
+      expect(res.value.card.stat.text).toBe('Cut reporting time by <strong>50%</strong>')
+    }
+  })
+
+  it('formats program badge with application deadline when set and supports custom override', () => {
+    expect(formatReadableDate('2026-12-20')).toBe('20 December 2026')
+    expect(
+      defaultProgramBadge({
+        programName: 'Kickstarter 3.0',
+        cohortLabel: 'January 2027',
+        deadlineDate: '2026-12-20',
+      }),
+    ).toBe('Kickstarter 3.0 · Apply by 20 December 2026')
+    expect(
+      programBadge({
+        programName: 'Kickstarter 3.0',
+        cohortLabel: 'January 2027',
+        deadlineDate: '2026-12-20',
+        heroBadge: 'Applications close 20 Dec 2026',
+      }),
+    ).toBe('Applications close 20 Dec 2026')
   })
 })

@@ -13,6 +13,7 @@ import { banner, blogLive as defaultBlogLive } from '@/content/site'
 import type { PartnerLogo } from '@/content/types'
 import { blogPostCard, blogPostHref, caseStudyCard, refreshRelated } from './related'
 import { defaultProgramDatesMap, ensureCmsSeeded } from './seed'
+import { STATIC_SITE_MEDIA } from './static-media'
 import type {
   CmsBannerItem,
   CmsBlogPost,
@@ -29,12 +30,12 @@ import type {
   PartnerKind,
   SaveResult,
 } from './types'
-import { programBadge } from './types'
 import {
   parseBannerItemInput,
   parseBlogPostInput,
   parseCaseStudyInput,
   parseEditionInput,
+  parseNotificationEmail,
   parsePartnerInput,
   parseProgramDateInput,
   parseTeamMemberInput,
@@ -123,6 +124,7 @@ export function rowToProgramDate(row: DbRow): CmsProgramDate {
     programName: str(row.program_name),
     cohortLabel: str(row.cohort_label),
     deadlineDate: str(row.deadline_date),
+    heroBadge: str(row.hero_badge),
     glanceText: str(row.glance_text),
     primaryCtaLabel: str(row.primary_cta_label),
     applyUrl: str(row.apply_url, '#contact'),
@@ -244,6 +246,7 @@ export function rowToMediaItem(row: DbRow): CmsMediaItem {
     contentType: str(row.content_type),
     sizeBytes: num(row.size_bytes),
     url: `/api/media/${id}`,
+    source: 'upload',
     createdAt: str(row.created_at),
   }
 }
@@ -553,6 +556,47 @@ export async function saveSiteSettings(
   return { blogLive: settings.blogLive }
 }
 
+export async function getNotificationEmail(db: D1Database): Promise<string> {
+  try {
+    await ensureCmsSeeded(db)
+    const row = await db
+      .prepare("SELECT value FROM cms_settings WHERE key = 'notification_email'")
+      .first()
+    return str(row?.value).trim()
+  } catch {
+    return ''
+  }
+}
+
+export async function saveNotificationEmail(
+  db: D1Database,
+  raw: unknown,
+): Promise<SaveResult<{ notificationEmail: string }>> {
+  await ensureCmsSeeded(db)
+  const parsed = parseNotificationEmail(raw)
+  if (!parsed.ok) return parsed
+  await db
+    .prepare(
+      `INSERT INTO cms_settings (key, value, updated_at) VALUES ('notification_email', ?, ${NOW_SQL})
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    )
+    .bind(parsed.value)
+    .run()
+  return { ok: true, item: { notificationEmail: parsed.value } }
+}
+
+export async function resolveNotificationEmails(
+  db: D1Database,
+  fallbackEnv?: string,
+): Promise<Array<string>> {
+  const configured = await getNotificationEmail(db)
+  const source = configured || fallbackEnv || ''
+  return source
+    .split(/[,;\n]+/)
+    .map((address) => address.trim())
+    .filter(Boolean)
+}
+
 export async function getCounts(db: D1Database): Promise<CmsCounts> {
   await ensureCmsSeeded(db)
   const [bannerC, datesC, partnersC, teamC, editionsC, studiesC, blogC, mediaC, settings] =
@@ -600,7 +644,7 @@ export async function getCounts(db: D1Database): Promise<CmsCounts> {
     editions: { total: num(editionsC?.total), published: num(editionsC?.published) },
     caseStudies: { total: num(studiesC?.total), published: num(studiesC?.published) },
     blog: { total: num(blogC?.total), published: num(blogC?.published) },
-    media: num(mediaC?.total),
+    media: num(mediaC?.total) + STATIC_SITE_MEDIA.length,
     blogLive: settings.blogLive,
   }
 }
@@ -729,7 +773,7 @@ export async function saveProgramDate(
       v.programName,
       v.cohortLabel,
       v.deadlineDate,
-      programBadge(v),
+      v.heroBadge,
       v.glanceText,
       v.primaryCtaLabel,
       v.applyUrl,
@@ -1262,7 +1306,10 @@ export async function listMedia(db: D1Database): Promise<Array<CmsMediaItem>> {
       'SELECT id, filename, content_type, size_bytes, created_at FROM cms_media ORDER BY created_at DESC LIMIT 200',
     )
     .all()
-  return results.map(rowToMediaItem)
+  const uploaded = results.map(rowToMediaItem)
+  const seenUrls = new Set(uploaded.map((item) => item.url))
+  const builtIn = STATIC_SITE_MEDIA.filter((item) => !seenUrls.has(item.url))
+  return [...uploaded, ...builtIn]
 }
 
 export async function saveMedia(
@@ -1294,6 +1341,7 @@ export async function saveMedia(
         contentType: media.contentType,
         sizeBytes: media.sizeBytes,
         url: `/api/media/${media.id}`,
+        source: 'upload',
         createdAt: new Date().toISOString(),
       }
 }

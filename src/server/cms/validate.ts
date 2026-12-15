@@ -32,6 +32,7 @@ const IMAGE_SIDES: ReadonlySet<string> = new Set(['left', 'right'])
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const PHOTO_POSITION = /^[0-9a-zA-Z%.\s-]+$/
+const SIMPLE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const ALLOWED_MEDIA_TYPES = [
   'image/png',
@@ -241,6 +242,181 @@ export function sanitizeInlineHtml(input: string): string {
   return openLinks > 0 ? cleaned + '</a>'.repeat(openLinks) : cleaned
 }
 
+function extractAttr(attrs: string, target: string): string | null {
+  const attrPattern =
+    /([a-zA-Z_:][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g
+  let match: RegExpExecArray | null
+  while ((match = attrPattern.exec(attrs)) !== null) {
+    if (match[1].toLowerCase() === target) {
+      const groups: Array<string | undefined> = match
+      return groups[2] ?? groups[3] ?? groups[4] ?? null
+    }
+  }
+  return null
+}
+
+const RICH_SIMPLE_TAGS = new Set([
+  'p',
+  'h2',
+  'h3',
+  'h4',
+  'strong',
+  'em',
+  'u',
+  's',
+  'code',
+  'pre',
+  'blockquote',
+  'ul',
+  'ol',
+  'li',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'figure',
+  'figcaption',
+])
+
+const RICH_ALLOWED_DIV_CLASSES = new Set(['dc-blog-callout'])
+
+/**
+ * Sanitizes rich blog HTML produced by the Plate editor. Allows semantic
+ * typography, lists, tables, callouts, figures/images, horizontal rules,
+ * inline formatting, and safe links; strips scripts, styles, unknown tags,
+ * event handlers, and unsafe URLs.
+ */
+export function sanitizeRichHtml(input: string): string {
+  const withoutDangerousBlocks = input
+    .replace(/<\s*(script|style|iframe|object|embed)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+
+  let openLinks = 0
+  let openDivs = 0
+
+  const result = withoutDangerousBlocks.replace(/<[^>]*>/g, (tag) => {
+    if (/^<\s*br(?:\s[^>]*)?\/?\s*>$/i.test(tag)) return '<br>'
+    if (/^<\s*hr(?:\s[^>]*)?\/?\s*>$/i.test(tag)) return '<hr>'
+
+    const closeMatch = /^<\s*\/\s*([a-zA-Z0-9]+)\s*>$/i.exec(tag)
+    if (closeMatch) {
+      const name = closeMatch[1].toLowerCase()
+      if (name === 'a') {
+        if (openLinks > 0) {
+          openLinks -= 1
+          return '</a>'
+        }
+        return ''
+      }
+      if (name === 'div') {
+        if (openDivs > 0) {
+          openDivs -= 1
+          return '</div>'
+        }
+        return ''
+      }
+      if (RICH_SIMPLE_TAGS.has(name)) return `</${name}>`
+      return ''
+    }
+
+    const openMatch = /^<\s*([a-zA-Z0-9]+)(\s[^>]*)?\/?\s*>$/i.exec(tag)
+    if (!openMatch) return ''
+    const name = openMatch[1].toLowerCase()
+    const attrs = openMatch[2] ?? ''
+
+    if (name === 'a') {
+      const rawHref = extractAttr(attrs, 'href')
+      if (!rawHref) return ''
+      const decoded = decodeHtmlEntities(rawHref).trim()
+      if (!isSafeUrl(decoded, true)) return ''
+      openLinks += 1
+      const isExternal = /^https?:\/\//i.test(decoded)
+      return isExternal
+        ? `<a href="${escapeAttr(decoded)}" target="_blank" rel="noopener noreferrer">`
+        : `<a href="${escapeAttr(decoded)}">`
+    }
+
+    if (name === 'img') {
+      const rawSrc = extractAttr(attrs, 'src')
+      if (!rawSrc) return ''
+      const decodedSrc = decodeHtmlEntities(rawSrc).trim()
+      if (!isSafeUrl(decodedSrc, false)) return ''
+      const rawAlt = extractAttr(attrs, 'alt') ?? ''
+      const decodedAlt = decodeHtmlEntities(rawAlt).trim().slice(0, 400)
+      return `<img src="${escapeAttr(decodedSrc)}" alt="${escapeAttr(decodedAlt)}" loading="lazy">`
+    }
+
+    if (name === 'div') {
+      const rawClass = extractAttr(attrs, 'class') ?? ''
+      const allowed = rawClass
+        .split(/\s+/)
+        .filter((token) => RICH_ALLOWED_DIV_CLASSES.has(token))
+      if (allowed.length === 0) return ''
+      openDivs += 1
+      return `<div class="${allowed.join(' ')}">`
+    }
+
+    if (name === 'th' || name === 'td') {
+      const colspan = Number(extractAttr(attrs, 'colspan'))
+      const rowspan = Number(extractAttr(attrs, 'rowspan'))
+      const parts: Array<string> = []
+      if (Number.isInteger(colspan) && colspan > 1 && colspan <= 20) {
+        parts.push(`colspan="${colspan}"`)
+      }
+      if (Number.isInteger(rowspan) && rowspan > 1 && rowspan <= 50) {
+        parts.push(`rowspan="${rowspan}"`)
+      }
+      return parts.length > 0 ? `<${name} ${parts.join(' ')}>` : `<${name}>`
+    }
+
+    if (RICH_SIMPLE_TAGS.has(name)) {
+      return `<${name}>`
+    }
+
+    return ''
+  })
+
+  let cleaned = result.replace(/<\/?[a-zA-Z!][^>]*$/g, '')
+  if (openLinks > 0) cleaned += '</a>'.repeat(openLinks)
+  if (openDivs > 0) cleaned += '</div>'.repeat(openDivs)
+  return cleaned
+}
+
+export function parseNotificationEmail(raw: unknown): ParseResult<string> {
+  if (typeof raw !== 'string') {
+    return { ok: false, errors: { notificationEmail: 'Enter a valid email address.' } }
+  }
+  const trimmed = raw.trim()
+  if (!trimmed) return { ok: true, value: '' }
+  if (trimmed.length > 500) {
+    return {
+      ok: false,
+      errors: { notificationEmail: 'Notification email list can be at most 500 characters.' },
+    }
+  }
+  const parts = trimmed
+    .split(/[,;\n]+/)
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean)
+  if (parts.length === 0) return { ok: true, value: '' }
+  if (parts.length > 10) {
+    return {
+      ok: false,
+      errors: { notificationEmail: 'Add at most 10 notification email addresses.' },
+    }
+  }
+  const invalid = parts.find((email) => !SIMPLE_EMAIL.test(email))
+  if (invalid) {
+    return {
+      ok: false,
+      errors: { notificationEmail: `“${invalid}” is not a valid email address.` },
+    }
+  }
+  return { ok: true, value: [...new Set(parts)].join(', ') }
+}
+
 function isValidIsoDate(value: string): boolean {
   const match = ISO_DATE.exec(value)
   if (!match) return false
@@ -389,6 +565,8 @@ export function parseProgramDateInput(raw: unknown): ParseResult<CmsProgramDateI
     errors.deadlineDate = 'Use YYYY-MM-DD format for the deadline date.'
   }
 
+  const heroBadge = optionalText(raw.heroBadge, 'heroBadge', 'Hero top line', 240, errors)
+
   const glanceText = requireText(raw.glanceText, 'glanceText', 'At-a-glance text', 240, errors)
   const primaryCtaLabel = requireText(
     raw.primaryCtaLabel,
@@ -412,6 +590,7 @@ export function parseProgramDateInput(raw: unknown): ParseResult<CmsProgramDateI
       programName,
       cohortLabel,
       deadlineDate,
+      heroBadge,
       glanceText,
       primaryCtaLabel,
       applyUrl,
@@ -603,14 +782,39 @@ export function parseCaseStudyInput(raw: unknown): ParseResult<CmsCaseStudyInput
       errors,
     )
     const statRaw = isRecord(raw.card.stat) ? raw.card.stat : {}
-    const statValue = requireText(statRaw.value, 'card.stat.value', 'Highlight stat value', 40, errors)
-    const statLabel = requireText(statRaw.label, 'card.stat.label', 'Highlight stat label', 200, errors)
+    const rawStatText = optionalText(
+      statRaw.text,
+      'card.stat.text',
+      'Highlight stat line',
+      400,
+      errors,
+    )
+    const statText = rawStatText ? sanitizeInlineHtml(rawStatText) : ''
+    let statValue = optionalText(statRaw.value, 'card.stat.value', 'Highlight stat value', 40, errors)
+    let statLabel = optionalText(statRaw.label, 'card.stat.label', 'Highlight stat label', 200, errors)
+    if (!statText) {
+      if (!statValue) errors['card.stat.value'] = 'Highlight stat value is required.'
+      if (!statLabel) errors['card.stat.label'] = 'Highlight stat label is required.'
+      if (!statValue && !statLabel) {
+        errors['card.stat.text'] = 'Highlight stat line is required.'
+      }
+    } else if (!statText.replace(/<[^>]*>/g, '').trim()) {
+      errors['card.stat.text'] = 'Highlight stat line cannot be empty.'
+    } else if (!statValue && !statLabel) {
+      const plain = statText.replace(/<[^>]*>/g, '').trim()
+      statValue = plain.slice(0, 40)
+      statLabel = plain.slice(0, 200)
+    }
     const cover = parseCoverOrHero(raw.card.cover, 'card.cover', errors)
     card = {
       title,
       summary,
       ...(mobileSummary ? { mobileSummary } : {}),
-      stat: { value: statValue, label: statLabel },
+      stat: {
+        value: statValue,
+        label: statLabel,
+        ...(statText ? { text: statText } : {}),
+      },
       cover,
     }
   }
@@ -895,6 +1099,29 @@ function parseArticleBlock(
       const alt = requireText(raw.alt, `${prefix}.alt`, 'Image alt text', 400, errors)
       const caption = optionalText(raw.caption, `${prefix}.caption`, 'Image caption', 400, errors)
       return caption ? { type: 'image', src, alt, caption } : { type: 'image', src, alt }
+    }
+    case 'richtext': {
+      const rawHtml = requireText(raw.html, `${prefix}.html`, 'Article content', 200_000, errors)
+      const html = sanitizeRichHtml(rawHtml)
+      const visibleText = html.replace(/<[^>]*>/g, '').trim()
+      const hasMedia = /<(?:img|hr|table)\b/i.test(html)
+      if (rawHtml && !visibleText && !hasMedia) {
+        errors[`${prefix}.html`] = 'Article content cannot be empty.'
+      }
+      let docJson: string | undefined
+      if (typeof raw.docJson === 'string' && raw.docJson.trim()) {
+        if (raw.docJson.length <= 300_000) {
+          try {
+            const parsedDoc: unknown = JSON.parse(raw.docJson)
+            if (Array.isArray(parsedDoc) && parsedDoc.every((node) => isRecord(node))) {
+              docJson = raw.docJson
+            }
+          } catch {
+            // Ignore malformed Plate AST; html remains authoritative.
+          }
+        }
+      }
+      return docJson ? { type: 'richtext', html, docJson } : { type: 'richtext', html }
     }
     default: {
       errors[prefix] = `Unsupported block type "${raw.type}".`

@@ -73,9 +73,47 @@ export const EDITION_BUTTON_PRESETS = [
   { id: 'teal', label: 'Teal', bg: '#2F9C8F', fg: '#FFFFFF' },
 ] as const
 
-/** The hero badge is built from the name and cohort so the three can never disagree. */
-export const programBadge = (date: { programName: string; cohortLabel: string }) =>
-  `${date.programName} · next cohort begins ${date.cohortLabel}`
+export function formatReadableDate(iso: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null
+  const [y, m, d] = iso.split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d))
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getUTCFullYear() !== y ||
+    date.getUTCMonth() !== m - 1 ||
+    date.getUTCDate() !== d
+  ) {
+    return null
+  }
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date)
+}
+
+/** Default hero badge line: shows application deadline when set, otherwise cohort start. */
+export const defaultProgramBadge = (date: {
+  programName: string
+  cohortLabel: string
+  deadlineDate?: string
+}) => {
+  const formatted = date.deadlineDate ? formatReadableDate(date.deadlineDate) : null
+  if (formatted) return `${date.programName} · Apply by ${formatted}`
+  return `${date.programName} · next cohort begins ${date.cohortLabel}`
+}
+
+/** Resolves the hero badge line, honoring a custom CMS override when present. */
+export const programBadge = (date: {
+  programName: string
+  cohortLabel: string
+  deadlineDate?: string
+  heroBadge?: string
+}) => {
+  const custom = date.heroBadge?.trim()
+  return custom || defaultProgramBadge(date)
+}
 
 export type PartnerKind = 'org' | 'funder'
 export type EditionImageSide = 'left' | 'right'
@@ -122,6 +160,7 @@ export type CmsProgramDate = {
   programName: string
   cohortLabel: string
   deadlineDate: string
+  heroBadge: string
   glanceText: string
   primaryCtaLabel: string
   applyUrl: string
@@ -201,12 +240,21 @@ export type CmsSiteSettings = {
   blogLive: boolean
 }
 
+export type CmsNotificationSettings = {
+  notificationEmail: string
+  fallbackEmail: string
+}
+
+export type CmsMediaCategory = 'case-studies' | 'team' | 'partners' | 'editorial' | 'site'
+
 export type CmsMediaItem = {
   id: string
   filename: string
   contentType: string
   sizeBytes: number
   url: string
+  source: 'upload' | 'site'
+  category?: CmsMediaCategory
   createdAt: string
 }
 
@@ -270,6 +318,7 @@ export type CmsProgramDateInput = {
   programName: string
   cohortLabel: string
   deadlineDate: string
+  heroBadge: string
   glanceText: string
   primaryCtaLabel: string
   applyUrl: string

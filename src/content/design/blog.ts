@@ -16,6 +16,7 @@ export type ArticleBlock =
   | { type: 'callout'; text: string }
   | { type: 'reading'; label: string; items: Array<{ href: string; title: string; source: string }> }
   | { type: 'image'; src: string; alt: string; caption?: string }
+  | { type: 'richtext'; html: Html; docJson?: string }
 
 export type RelatedPost = {
   title: string

@@ -16,6 +16,7 @@ export const DEFAULT_PROGRAM_DATES: ReadonlyArray<Omit<CmsProgramDate, 'id' | 'u
     programName: 'Kickstarter 3.0',
     cohortLabel: 'January 2027',
     deadlineDate: '',
+    heroBadge: '',
     glanceText:
       kickstarter.glance.find((item) => item.id === 'cohort')?.text ??
       'Begins January 2027. Applications are now open!',
@@ -28,6 +29,7 @@ export const DEFAULT_PROGRAM_DATES: ReadonlyArray<Omit<CmsProgramDate, 'id' | 'u
     programName: 'Data Literacy Program',
     cohortLabel: 'January 2027',
     deadlineDate: '',
+    heroBadge: '',
     glanceText:
       literacyContent.glance.find((item) => item.icon === 'calendar')?.body ??
       'Begins January 2027. Register your interest now.',

@@ -11,6 +11,7 @@ import {
   getBlogPostById,
   getCaseStudyById,
   getCounts,
+  getNotificationEmail,
   getSiteSettings,
   listBannerItems,
   listBlogPosts,
@@ -31,6 +32,7 @@ import {
   saveBlogPost,
   saveCaseStudy,
   saveEdition,
+  saveNotificationEmail,
   savePartner,
   saveProgramDate,
   saveSiteSettings,
@@ -43,6 +45,7 @@ import type {
   CmsCounts,
   CmsMediaItem,
   CmsNewsletterEdition,
+  CmsNotificationSettings,
   CmsPartner,
   CmsProgramDate,
   CmsSiteSettings,
@@ -88,6 +91,36 @@ export const adminSaveSiteSettings = createServerFn({ method: 'POST' })
   .handler(async ({ data }): Promise<CmsSiteSettings> => {
     await requireAdmin()
     return saveSiteSettings(await getDb(), data)
+  })
+
+export const adminGetNotificationSettings = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<CmsNotificationSettings> => {
+    await requireAdmin()
+    const { env } = await import('cloudflare:workers')
+    const notificationEmail = await getNotificationEmail(env.DB)
+    return {
+      notificationEmail,
+      fallbackEmail: env.CONTACT_EMAIL_TO ?? '',
+    }
+  },
+)
+
+export const adminSaveNotificationEmail = createServerFn({ method: 'POST' })
+  .validator((input: { notificationEmail: string }) => ({
+    notificationEmail: typeof input.notificationEmail === 'string' ? input.notificationEmail : '',
+  }))
+  .handler(async ({ data }): Promise<SaveResult<CmsNotificationSettings>> => {
+    await requireAdmin()
+    const { env } = await import('cloudflare:workers')
+    const saved = await saveNotificationEmail(env.DB, data.notificationEmail)
+    if (!saved.ok) return saved
+    return {
+      ok: true,
+      item: {
+        notificationEmail: saved.item.notificationEmail,
+        fallbackEmail: env.CONTACT_EMAIL_TO ?? '',
+      },
+    }
   })
 
 // --- Announcement banner ---

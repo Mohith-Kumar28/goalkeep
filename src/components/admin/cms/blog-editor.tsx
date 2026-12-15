@@ -47,6 +47,7 @@ const BLOCK_LABEL: Record<BlockType, string> = {
   reading: "Further reading",
   diagram: "Interactive diagram",
   placeholder: "Editorial placeholder",
+  richtext: "Rich text",
 }
 
 function createEmptyBlock(type: BlockType): ArticleBlock {
@@ -69,6 +70,8 @@ function createEmptyBlock(type: BlockType): ArticleBlock {
       return { type: "diagram", id: "extraction-circulation" }
     case "placeholder":
       return { type: "placeholder", label: "Example to come", text: "" }
+    case "richtext":
+      return { type: "richtext", html: "" }
   }
 }
 
