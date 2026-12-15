@@ -1,4 +1,5 @@
 import { literacyContent } from '@/content/design/literacy'
+import { formatReadableDate } from '@/server/cms/types'
 import type { CmsProgramDate } from '@/server/cms/types'
 import { GlanceGlyph } from './icons'
 
@@ -15,7 +16,10 @@ export function GlanceStrip({ dates }: { dates?: CmsProgramDate } = {}) {
         {literacyContent.glance.map((item) => {
           const isCohort = item.label === 'Next cohort'
           const body = isCohort && dates?.glanceText ? dates.glanceText : item.body
-          const deadline = isCohort && dates?.deadlineDate ? dates.deadlineDate : ''
+          const deadline =
+            isCohort && dates?.deadlineDate
+              ? (formatReadableDate(dates.deadlineDate) ?? dates.deadlineDate)
+              : ''
           return (
             <div key={item.label} className="dc-glance-item">
               <span
@@ -69,7 +73,7 @@ export function GlanceStrip({ dates }: { dates?: CmsProgramDate } = {}) {
                       color: item.ink,
                     }}
                   >
-                    Application deadline: {deadline}
+                    Apply by {deadline}
                   </span>
                 )}
               </span>

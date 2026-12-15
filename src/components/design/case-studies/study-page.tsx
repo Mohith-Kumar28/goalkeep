@@ -184,7 +184,7 @@ function StudyHeader({ study }: { study: CaseStudy }) {
                     border: '40px solid rgba(255,255,255,0.12)',
                   }}
                 />
-                <StatFigure value={study.card.stat.value} label={study.card.stat.label} size={88} labelSize={19} />
+                <StatFigure stat={study.card.stat} size={88} labelSize={19} />
               </div>
             )}
           </figure>
