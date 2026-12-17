@@ -36,7 +36,8 @@
     "CONTACT_EMAIL_FROM": "Goalkeep website <website@mail.goalkeep.org>",
     "CONTACT_EMAIL_TO": "aditya@goalkeep.net,mohithkumar808@gmail.com",
     "QUIZ_EMAIL_FROM": "Goalkeep <no-reply@mail.goalkeep.org>",
-    "QUIZ_REPLY_TO": "aditya@goalkeep.org"
+    "QUIZ_REPLY_TO": "aditya@goalkeep.org",
+    "GA_MEASUREMENT_ID": "GTM-TJMJVP7W"
   },
   "d1_databases": [
     {

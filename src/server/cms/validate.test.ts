@@ -589,6 +589,12 @@ describe('parseAnalyticsSettings', () => {
       ok: true,
       value: { gaMeasurementId: 'G-AB12CD34EF', linkedinPartnerId: '7654321' },
     })
+    expect(
+      parseAnalyticsSettings({ gaMeasurementId: 'gtm-tjmjvp7w', linkedinPartnerId: '' }),
+    ).toEqual({
+      ok: true,
+      value: { gaMeasurementId: 'GTM-TJMJVP7W', linkedinPartnerId: '' },
+    })
   })
 
   it('rejects malformed or script-injected IDs', () => {

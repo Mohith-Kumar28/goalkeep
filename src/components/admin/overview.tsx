@@ -177,7 +177,7 @@ export function AnalyticsTagsCard({ initial }: { initial: CmsAnalyticsSettings }
         <div className="ad-grid-2">
           <div className="ad-field">
             <label className="ad-label" htmlFor="ga-measurement-id">
-              Google Analytics Measurement ID
+              Google Analytics / Tag Manager ID
             </label>
             <input
               id="ga-measurement-id"
@@ -185,7 +185,7 @@ export function AnalyticsTagsCard({ initial }: { initial: CmsAnalyticsSettings }
               className="ad-input"
               value={gaId}
               maxLength={40}
-              placeholder={saved.fallbackGaMeasurementId || "G-XXXXXXXXXX"}
+              placeholder={saved.fallbackGaMeasurementId || "G-XXXXXXXXXX or GTM-XXXXXXXX"}
               aria-invalid={Boolean(errors.gaMeasurementId)}
               onChange={(event) => {
                 setGaId(event.target.value)

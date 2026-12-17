@@ -417,7 +417,7 @@ export function parseNotificationEmail(raw: unknown): ParseResult<string> {
   return { ok: true, value: [...new Set(parts)].join(', ') }
 }
 
-const GA_MEASUREMENT_ID = /^G-[A-Z0-9]{4,20}$/i
+const GA_MEASUREMENT_ID = /^(?:G|GTM)-[A-Z0-9]{4,20}$/i
 const LINKEDIN_PARTNER_ID = /^\d{4,15}$/
 
 export function parseAnalyticsSettings(raw: unknown): ParseResult<{
@@ -432,7 +432,7 @@ export function parseAnalyticsSettings(raw: unknown): ParseResult<{
   const linkedinPartnerId = readString(raw.linkedinPartnerId)
 
   if (gaMeasurementId && !GA_MEASUREMENT_ID.test(gaMeasurementId)) {
-    errors.gaMeasurementId = 'Use a GA4 Measurement ID such as G-XXXXXXXXXX.'
+    errors.gaMeasurementId = 'Use a Google Tag ID such as G-XXXXXXXXXX or GTM-XXXXXXXX.'
   }
   if (linkedinPartnerId && !LINKEDIN_PARTNER_ID.test(linkedinPartnerId)) {
     errors.linkedinPartnerId = 'Enter the numeric LinkedIn Insight Tag Partner ID.'

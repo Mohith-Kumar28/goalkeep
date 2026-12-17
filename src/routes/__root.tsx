@@ -139,23 +139,38 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const bannerItems = loaderData?.siteConfig?.bannerItems ?? []
   const blogLive = loaderData?.siteConfig?.blogLive ?? defaultBlogLive
   const gaMeasurementId = loaderData?.siteConfig?.gaMeasurementId ?? ""
+  const isGtm = gaMeasurementId.startsWith("GTM-")
   const linkedinPartnerId = loaderData?.siteConfig?.linkedinPartnerId ?? ""
   return (
     <html lang="en">
       <head>
         <HeadContent />
         {!inAdmin && gaMeasurementId && (
-          <>
-            <script
-              async
-              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
-            />
-            <script
-              dangerouslySetInnerHTML={{
-                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(gaMeasurementId)});`,
-              }}
-            />
-          </>
+          isGtm ? (
+            <>
+              <script
+                async
+                src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gaMeasurementId)}`}
+              />
+              <script
+                dangerouslySetInnerHTML={{
+                  __html: `window.dataLayer=window.dataLayer||[];window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});function gtag(){dataLayer.push(arguments);}gtag('js',new Date());`,
+                }}
+              />
+            </>
+          ) : (
+            <>
+              <script
+                async
+                src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaMeasurementId)}`}
+              />
+              <script
+                dangerouslySetInnerHTML={{
+                  __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(gaMeasurementId)});`,
+                }}
+              />
+            </>
+          )
         )}
         {!inAdmin && linkedinPartnerId && (
           <script
@@ -166,6 +181,17 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         )}
       </head>
       <body>
+        {!inAdmin && isGtm && (
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(gaMeasurementId)}`}
+              height="0"
+              width="0"
+              style={{ display: "none", visibility: "hidden" }}
+              title="Google Tag Manager"
+            />
+          </noscript>
+        )}
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-[var(--r-sm)] focus:bg-white focus:px-4 focus:py-2 focus:font-bold"
