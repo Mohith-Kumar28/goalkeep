@@ -1,14 +1,15 @@
-// Refuses to ship to a frozen worker. `goalkeep` is the draft the client
-// reviewed on 23 Sep (branch v3.1-draft); `goalkeep-v4` carries the production
-// domain (branch v4.0-draft). v5.0-draft deploys to its own worker,
-// `goalkeep-v5`.
+// Refuses `pnpm run deploy` to production: `goalkeep-v4` carries goalkeep.org
+// and ships only through `pnpm deploy:production`. Everything else deploys to
+// the `goalkeep-v5` preview.
 import { readFileSync } from "node:fs"
 
-const FROZEN = ["goalkeep", "goalkeep-legacy", "goalkeep-v4"]
+const FROZEN = ["goalkeep-v4"]
 const { name } = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8"))
 
 if (FROZEN.includes(name)) {
-  console.error(`refusing to deploy: '${name}' is a frozen review URL`)
+  console.error(
+    `refusing to deploy: '${name}' is production; use pnpm deploy:production`
+  )
   process.exit(1)
 }
 console.log(`deploying worker '${name}'`)

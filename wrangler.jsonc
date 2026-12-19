@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "goalkeep-v5",
+  // The Team@goalkeep.net Cloudflare account; pinned so wrangler never asks.
+  "account_id": "a11efd7796cfe5bd5386de15bfd5121c",
   "compatibility_date": "2026-08-31",
   "compatibility_flags": ["nodejs_compat"],
   // TanStack Start's own Workers entry — not the Node build output.
@@ -43,7 +45,7 @@
     {
       "binding": "DB",
       "database_name": "goalkeep-site-v5",
-      "database_id": "aa88e92e-28ec-4c7c-b5fd-ecabd6effd0d",
+      "database_id": "c9a1b22e-328c-40c2-b4a7-f29ca735018b",
       "migrations_dir": "migrations"
     }
   ]

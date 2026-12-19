@@ -23,13 +23,14 @@ versions we've been through and can quickly reference them"):
 | Version | Where | What it was |
 |---|---|---|
 | 2.0 | tag `v2.0`, branch `v2.0-draft` | the draft reviewed on 4 September |
-| 3.0 | tag `v3.1`, branch `v3.1-draft` | the draft reviewed on 23 September — live at goalkeep.mohithkumar808.workers.dev (the `goalkeep` worker, frozen) |
+| 3.0 | tag `v3.1`, branch `v3.1-draft` | the draft reviewed on 23 September (its worker has been retired) |
 | 4.0 | branch `v4.0-draft` | the 23 September feedback — deploys to `goalkeep-v4`, which carries the production domain (frozen) |
 | 5.0 | branch `v5.0-draft` | programs, services, the data culture quiz and the nav menus — deploys to `goalkeep-v5` with its own database, `goalkeep-site-v5` |
 
-`pnpm run deploy` refuses to ship to the frozen `goalkeep`, `goalkeep-legacy` or
-`goalkeep-v4` workers (see `scripts/deploy-guard.mjs`), so a review link is never overwritten
-by later work.
+Everything runs in the Team@goalkeep.net Cloudflare account (`account_id` in both
+wrangler configs). `pnpm run deploy` ships the `goalkeep-v5` preview and refuses
+`goalkeep-v4` (see `scripts/deploy-guard.mjs`); production goes out only through
+`pnpm deploy:production`.
 
 ### What the review said
 
@@ -404,7 +405,7 @@ Slack and WhatsApp pick it up within a day.
   `vite.config.ts`.
 - `wrangler.jsonc` `main` points at `@tanstack/react-start/server-entry`.
 
-Live at `https://goalkeep.mohithkumar808.workers.dev`.
+Live at `https://goalkeep.org`; the preview is `https://goalkeep-v5.team-11e.workers.dev`.
 
 ## Outstanding
 
