@@ -13,7 +13,7 @@ const config = defineConfig({
     cloudflare({
       viteEnvironment: { name: "ssr" },
       // `pnpm deploy:production` builds against wrangler.production.jsonc
-      // (goalkeep.org); everything else targets the goalkeep-v5 preview.
+      // (goalkeep.org); everything else targets staging (staging.goalkeep.org).
       configPath: process.env.WRANGLER_CONFIG ?? "wrangler.jsonc",
     }),
     devtools(),

@@ -1,9 +1,9 @@
-// Refuses `pnpm run deploy` to production: `goalkeep-v4` carries goalkeep.org
+// Refuses `pnpm run deploy` to production: `goalkeep` carries goalkeep.org
 // and ships only through `pnpm deploy:production`. Everything else deploys to
-// the `goalkeep-v5` preview.
+// the `goalkeep-staging` worker (staging.goalkeep.org).
 import { readFileSync } from "node:fs"
 
-const FROZEN = ["goalkeep-v4"]
+const FROZEN = ["goalkeep"]
 const { name } = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8"))
 
 if (FROZEN.includes(name)) {

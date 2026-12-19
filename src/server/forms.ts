@@ -12,11 +12,11 @@ import { editionEmail, newsletterSignupNotificationEmail } from "./newsletter-em
 import { quizEmail } from "./quiz-email"
 
 /**
- * Every form on the site. Each writes to the `goalkeep-site` D1 database
+ * Every form on the site. Each writes to the `goalkeep` D1 database (`goalkeep-staging` on staging)
  * (binding `DB`, schema in migrations/) - "for now we'll simply store it in a
  * database". Read submissions with:
  *
- *   wrangler d1 execute goalkeep-site --remote \
+ *   wrangler d1 execute goalkeep --remote \
  *     --command "select * from contact_submissions order by id desc"
  *
  * Every field is validated again here; the browser's checks are a courtesy.

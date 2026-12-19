@@ -2,7 +2,7 @@
  * Local only. Replaces the rows in the local D1 database with ~64 realistic
  * ones so the admin dashboard has something to page through:
  *
- *   pnpm exec wrangler d1 migrations apply goalkeep-site-v5 --local
+ *   pnpm exec wrangler d1 migrations apply goalkeep-staging --local
  *   node --experimental-strip-types --no-warnings scripts/seed-admin-local.mjs
  *
  * Never run against --remote: it deletes every row first.
@@ -137,4 +137,4 @@ for (let i = 0; i < quizCount; i++) {
 
 const file = join(mkdtempSync(join(tmpdir(), "gk-seed-")), "seed.sql")
 writeFileSync(file, sql.join("\n"))
-execFileSync("pnpm", ["exec", "wrangler", "d1", "execute", "goalkeep-site-v5", "--local", "--file", file], { stdio: "inherit" })
+execFileSync("pnpm", ["exec", "wrangler", "d1", "execute", "goalkeep-staging", "--local", "--file", file], { stdio: "inherit" })

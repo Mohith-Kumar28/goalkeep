@@ -1,6 +1,8 @@
+// Staging: staging.goalkeep.org. Deploy with `pnpm run deploy`; local dev
+// also uses this file.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "goalkeep-v5",
+  "name": "goalkeep-staging",
   // The Team@goalkeep.net Cloudflare account; pinned so wrangler never asks.
   "account_id": "a11efd7796cfe5bd5386de15bfd5121c",
   "compatibility_date": "2026-08-31",
@@ -10,10 +12,14 @@
   "observability": {
     "enabled": true
   },
-  // Contact form enquiries, newsletter sign-ups and quiz responses. v5.0-draft
-  // has its own database so review traffic never mixes with goalkeep-v4's
-  // production data. Schema in migrations/; apply with
-  // `wrangler d1 migrations apply goalkeep-site-v5 --remote`.
+  // Served only on its own domain: no workers.dev or preview URLs.
+  "routes": [{ "pattern": "staging.goalkeep.org", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // Contact form enquiries, newsletter sign-ups and quiz responses, plus the
+  // CMS content. Staging has its own database so test traffic never mixes
+  // with production data. Schema in migrations/; apply with
+  // `wrangler d1 migrations apply goalkeep-staging --remote`.
   // Who gets an email for each contact enquiry (comma-separated), and the
   // sender, on the Resend-verified mail.goalkeep.org domain. The Resend API
   // key is a secret: `wrangler secret put RESEND_API_KEY`, or .dev.vars locally.
@@ -44,8 +50,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "goalkeep-site-v5",
-      "database_id": "c9a1b22e-328c-40c2-b4a7-f29ca735018b",
+      "database_name": "goalkeep-staging",
+      "database_id": "124708fa-9799-4d76-8506-3292fcb40098",
       "migrations_dir": "migrations"
     }
   ]
